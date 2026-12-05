@@ -1,5 +1,24 @@
 Changes with * at the start are the ones that are currently under development, the rest is already added.
 
+Minecraft 26.3 port:
+- Update to Paper API 26.3 (Minecraft 26.3, the latest release) and Java 25, which is required since Minecraft 26.1.
+- Update the EpicPluginLib dependency to 3.0, the first version that supports Minecraft 26.x. EpicPluginLib 2.x can't read the new
+version format and crashes the server on startup, so EpicPluginLib must be updated as well.
+- Sounds are no longer limited to the hardcoded list of Minecraft 1.17 to 1.19. Every sound of the running server is now read from the
+sound registry, so sounds added in 1.19.3 up to 26.3 can be used in configurations, commands and inventories, with the same naming
+pattern as before (block.note_block.pling is BLOCK_NOTE_BLOCK_PLING). Names of sounds that were removed from the game still load,
+so old configurations keep working, they are just listed at the end of "available sounds.txt".
+- Custom sounds from a resource pack keep working, they are set by their namespaced key (for example chat.badum). Keep in mind that
+resource packs made for older versions are refused by 26.3 clients, their pack.mcmeta needs min_format and max_format.
+- The anvil input inventory used by the sound editor no longer uses net.minecraft classes, which are not accessible since Paper 26.1
+removed its remapper. It is now opened with HumanEntity#openAnvil and the text is read with AnvilInventory#getRenameText. The anvil
+window title can't be set through the API anymore, so the title of the input inventories is no longer shown.
+- Enchantment.DURABILITY was replaced by Enchantment.UNBREAKING, following the enchantment rename in 1.21.
+- Resource packs are requested with the Component based Player#setResourcePack.
+- Add the UI sound category, added in 1.21.
+- Addons need to be recompiled against this version. Addons using com.epicnicity322.playmoresounds.bukkit.sound.events.* must use
+com.epicnicity322.playmoresounds.bukkit.sound.*, and addons using net.minecraft classes must be rewritten with the API.
+
 Sound playing changes:
 - Add radius -3: Plays sound to all players in the world, but not globally.
 - Sounds will avoid checking for players spectator game mode and invisibility effect if the radius is already set to 0, improving performance.

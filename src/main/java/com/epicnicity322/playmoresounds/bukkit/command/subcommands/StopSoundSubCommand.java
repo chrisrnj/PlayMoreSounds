@@ -74,10 +74,7 @@ public final class StopSoundSubCommand extends Command implements Helpable {
             toStop = new HashSet<>();
 
             for (String sound : args[2].split(","))
-                if (SoundType.getPresentSoundNames().contains(sound.toUpperCase()))
-                    toStop.add(SoundType.valueOf(sound.toUpperCase()).getSound().orElse(""));
-                else
-                    toStop.add(sound);
+                toStop.add(SoundType.getSoundByName(sound).orElse(sound));
         }
 
         for (Player player : targets)

@@ -21,7 +21,6 @@ package com.epicnicity322.playmoresounds.sponge;
 import com.epicnicity322.epicpluginlib.core.EpicPluginLib;
 import com.epicnicity322.epicpluginlib.core.config.ConfigurationHolder;
 import com.epicnicity322.epicpluginlib.core.logger.ConsoleLogger;
-import com.epicnicity322.epicpluginlib.core.tools.Version;
 import com.epicnicity322.epicpluginlib.core.util.PathUtils;
 import com.epicnicity322.epicpluginlib.sponge.lang.MessageSender;
 import com.epicnicity322.epicpluginlib.sponge.logger.Logger;
@@ -36,6 +35,7 @@ import com.epicnicity322.playmoresounds.sponge.listeners.OnChangeInventory;
 import com.epicnicity322.playmoresounds.sponge.listeners.OnServerSideConnection;
 import com.epicnicity322.playmoresounds.sponge.metrics.Metrics;
 import com.google.inject.Inject;
+import org.apache.maven.artifact.versioning.ComparableVersion;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.api.Server;
@@ -68,8 +68,8 @@ public final class PlayMoreSounds {
 
     static {
         // Checking if EpicPluginLib is outdated.
-        if (EpicPluginLib.version.compareTo(new Version("2.2.1")) < 0) {
-            throw new IllegalStateException("You are running an old version of EpicPluginLib, make sure you are using 2.2.1 or similar.");
+        if (EpicPluginLib.VERSION.compareTo(new ComparableVersion("3.0")) < 0) {
+            throw new IllegalStateException("You are running an old version of EpicPluginLib, this version of PlayMoreSounds requires EpicPluginLib 3.0 or newer.");
         }
 
         language = new MessageSender(
@@ -233,7 +233,7 @@ public final class PlayMoreSounds {
                 logger.log("&6========================================");
                 logger.log("&a PlayMoreSounds is not fully functional");
                 logger.log("&aon sponge yet.");
-                logger.log("&a " + SoundType.getPresentSoundTypes().size() + " sounds available on " + EpicPluginLib.Platform.getVersion());
+                logger.log("&a " + SoundType.getPresentSoundNames().size() + " sounds available on " + EpicPluginLib.Platform.version());
                 logger.log("&6========================================");
 
                 if (Sponge.metricsConfigManager().collectionState(plugin) == Tristate.TRUE)

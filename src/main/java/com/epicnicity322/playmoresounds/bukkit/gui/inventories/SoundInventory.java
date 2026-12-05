@@ -89,17 +89,14 @@ public final class SoundInventory implements PMSInventory {
 
     private void putButtons() {
         buttons.put(10, event -> openInput(event, input -> {
-            String soundType;
+            String soundKey = SoundType.getSoundByName(input).orElse(null);
 
-            if (SoundType.getPresentSoundNames().contains(input)) {
-                soundType = SoundType.valueOf(input).getSound().orElse("block.note_block.pling");
-            } else if (PMSHelper.isNamespacedKey(input)) {
-                soundType = input;
-            } else {
-                return false;
+            if (soundKey == null) {
+                if (!PMSHelper.isNamespacedKey(input)) return false;
+                soundKey = input;
             }
 
-            sound.setSound(soundType);
+            sound.setSound(soundKey);
             return true;
         }, "Sound"));
         buttons.put(12, event -> openInput(event, input -> {

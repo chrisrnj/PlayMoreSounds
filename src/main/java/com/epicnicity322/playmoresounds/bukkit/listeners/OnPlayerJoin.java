@@ -18,7 +18,6 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.epicpluginlib.bukkit.reflection.ReflectionUtil;
 import com.epicnicity322.epicpluginlib.core.logger.ConsoleLogger;
 import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
 import com.epicnicity322.playmoresounds.bukkit.region.RegionManager;
@@ -28,6 +27,7 @@ import com.epicnicity322.playmoresounds.bukkit.sound.PlayableRichSound;
 import com.epicnicity322.playmoresounds.bukkit.util.UpdateManager;
 import com.epicnicity322.playmoresounds.core.config.Configurations;
 import com.google.common.io.BaseEncoding;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -36,8 +36,6 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.jetbrains.annotations.Nullable;
 
 public final class OnPlayerJoin implements Listener {
-    // 1.17 does not have this method.
-    private static final boolean hasCustomResourcePackPrompt = ReflectionUtil.getMethod(Player.class, "setResourcePack", String.class, byte[].class, String.class) != null;
     private static @Nullable PlayableRichSound firstJoin;
     private static @Nullable PlayableRichSound joinServer;
     private static boolean resourcePack = false;
@@ -134,11 +132,9 @@ public final class OnPlayerJoin implements Listener {
         // Setting the player's resource pack.
         if (resourcePack && !url.isEmpty())
             Bukkit.getScheduler().runTaskLater(PlayMoreSounds.getInstance(), () -> {
-                if (hasCustomResourcePackPrompt) {
-                    player.setResourcePack(url, resourcePackHash, lang.getColored("Resource Packs.Request Message"));
-                } else {
-                    player.setResourcePack(url, resourcePackHash);
-                }
+                // The prompt is a message with legacy color codes, forcing is done by PlayMoreSounds itself through
+                // OnPlayerResourcePackStatus, so the API is asked to not force the pack.
+                player.setResourcePack(url, resourcePackHash, LegacyComponentSerializer.legacySection().deserialize(lang.getColored("Resource Packs.Request Message")), false);
             }, 3);
     }
 }

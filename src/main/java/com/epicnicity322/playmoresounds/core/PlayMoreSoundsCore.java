@@ -18,13 +18,13 @@
 
 package com.epicnicity322.playmoresounds.core;
 
-import com.epicnicity322.epicpluginlib.bukkit.reflection.ReflectionUtil;
 import com.epicnicity322.epicpluginlib.core.EpicPluginLib;
 import com.epicnicity322.epicpluginlib.core.logger.ErrorHandler;
-import com.epicnicity322.epicpluginlib.core.tools.Version;
 import com.epicnicity322.epicpluginlib.core.util.PathUtils;
 import com.epicnicity322.playmoresounds.core.sound.SoundCategory;
 import com.epicnicity322.playmoresounds.core.sound.SoundType;
+import com.epicnicity322.playmoresounds.core.util.PMSHelper;
+import org.apache.maven.artifact.versioning.ComparableVersion;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,17 +33,25 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Map;
+import java.util.Set;
 import java.util.Objects;
 
 public final class PlayMoreSoundsCore {
+    /**
+     * The oldest minecraft version this version of PlayMoreSounds supports. Older servers are refused by the
+     * api-version set in plugin.yml, this is only used for the error handler.
+     */
+    private static final @NotNull ComparableVersion minSupportedVersion = new ComparableVersion("26.1");
     private static final @NotNull Path folder;
     private static final @NotNull ErrorHandler errorHandler;
     private static final boolean papermc;
 
     static {
-        if (EpicPluginLib.Platform.getPlatform() == EpicPluginLib.Platform.BUKKIT) {
+        if (EpicPluginLib.Platform.current() == EpicPluginLib.Platform.BUKKIT) {
             folder = Path.of("plugins", "PlayMoreSounds");
-            papermc = ReflectionUtil.getClass("com.destroystokyo.paper.PaperConfig") != null;
+            // com.destroystokyo.paper.PaperConfig was moved to io.papermc.paper.configuration on newer versions.
+            papermc = PMSHelper.classExists("io.papermc.paper.configuration.Configuration") || PMSHelper.classExists("com.destroystokyo.paper.ParticleBuilder");
         } else {
             folder = Path.of("config", "playmoresounds");
             papermc = false;
@@ -65,7 +73,7 @@ public final class PlayMoreSoundsCore {
         if (Objects.equals(System.getProperty("PlayMoreSounds Enabled"), "true")) {
             System.out.println("PlayMoreSounds NOTICE: A reload was detected and since PlayMoreSounds does not support reloads, all PlayMoreSounds errors thrown from now on will not be logged.");
             errorHandler = dummyErrorHandler;
-        } else if (EpicPluginLib.Platform.getVersion().compareTo(new Version("1.17")) < 0) {
+        } else if (EpicPluginLib.Platform.version().compareTo(minSupportedVersion) < 0) {
             errorHandler = dummyErrorHandler;
         } else {
             errorHandler = new ErrorHandler(folder, "PlayMoreSounds", PlayMoreSoundsVersion.version,
@@ -80,8 +88,11 @@ public final class PlayMoreSoundsCore {
                 A list of sounds and sound categories available in this minecraft version.
                 This file is not a configuration and any information stored here is not used anywhere in the plugin.
                 This file is restored everytime the server starts.
-                                
-                                
+                
+                Sound names can be used in configurations, commands and inventories, the minecraft key of the sound is
+                the value after the arrow. Custom sounds from a resource pack are not listed here, but they can be used
+                by setting their namespaced key (for example: chat.badum).
+                
                 Sound categories are available for this version:
                 """);
 
@@ -89,10 +100,22 @@ public final class PlayMoreSoundsCore {
             data.append("\n- ").append(category.name());
         }
 
-        data.append("\n\n").append(SoundType.getPresentSoundNames().size()).append(" sounds available for version ").append(EpicPluginLib.Platform.getVersion()).append(":\n");
+        Map<String, String> sounds = SoundType.getPresentSounds();
+        Set<String> present = SoundType.getPresentSoundNames();
+        StringBuilder removed = new StringBuilder();
 
-        for (String sound : SoundType.getPresentSoundNames()) {
-            data.append("\n- ").append(sound);
+        data.append("\n\n").append(present.size()).append(" sounds available for version ").append(EpicPluginLib.Platform.version()).append(":\n");
+
+        for (Map.Entry<String, String> sound : sounds.entrySet()) {
+            if (present.contains(sound.getKey())) {
+                data.append("\n- ").append(sound.getKey()).append(" -> ").append(sound.getValue());
+            } else {
+                removed.append("\n- ").append(sound.getKey()).append(" -> ").append(sound.getValue());
+            }
+        }
+
+        if (removed.length() != 0) {
+            data.append("\n\nThe following sounds are not present on this minecraft version anymore. Configurations using them still load, but nothing is played. Use the minecraft key of the sound you want instead:\n").append(removed);
         }
 
         try {

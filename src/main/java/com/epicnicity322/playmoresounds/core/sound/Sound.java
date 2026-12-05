@@ -71,12 +71,7 @@ public class Sound {
      */
     public Sound(@Nullable String id, @NotNull String sound, @Nullable SoundCategory category, float volume, float pitch, long delay, @Nullable SoundOptions options) {
         this.soundType = parseSound(sound);
-
-        if (soundType != null) {
-            this.sound = soundType.getSound().orElse("block.note_block.pling");
-        } else {
-            this.sound = sound;
-        }
+        this.sound = resolveSound(sound, soundType);
 
         this.section = null;
         this.id = id == null || id.isBlank() ? PMSHelper.getRandomString(6) : id;
@@ -110,12 +105,7 @@ public class Sound {
 
         String sound = section.getString("Sound").orElseThrow(() -> new IllegalArgumentException("Section must contain a Sound key."));
         this.soundType = parseSound(sound);
-
-        if (soundType != null) {
-            this.sound = soundType.getSound().orElse("block.note_block.pling");
-        } else {
-            this.sound = sound;
-        }
+        this.sound = resolveSound(sound, soundType);
 
         this.section = section;
         this.id = section.getName();
@@ -141,23 +131,44 @@ public class Sound {
     }
 
     /**
-     * Validates if sound parameter is a {@link SoundType} or a valid namespaced key.
+     * Validates if sound parameter is a {@link SoundType}, a sound name available on this server, or a valid namespaced
+     * key.
      *
      * @param sound The sound to validate.
      * @return The sound type if one was found.
-     * @throws IllegalArgumentException If sound is neither a {@link SoundType} nor a valid namespaced key.
+     * @throws IllegalArgumentException If sound is neither a {@link SoundType}, an available sound name, nor a valid
+     *                                  namespaced key.
      * @see PMSHelper#isNamespacedKey(String)
+     * @see SoundType#getPresentSoundNames()
      */
     private @Nullable SoundType parseSound(@NotNull String sound) {
         // Checking if sound should be transformed to SoundType.
-        if (SoundType.getPresentSoundNames().contains(sound)) {
-            return SoundType.valueOf(sound);
-        } else {
-            if (!PMSHelper.isNamespacedKey(sound)) {
-                throw new IllegalArgumentException("Sound is not a valid namespaced key.");
-            }
-            return null;
+        SoundType type = SoundType.getSoundTypeByName(sound);
+
+        if (type != null) return type;
+
+        // Sounds added after 1.19 are not part of SoundType, but they are available by the name generated from the
+        // server's sound registry.
+        if (SoundType.getSoundByName(sound).isPresent()) return null;
+
+        if (!PMSHelper.isNamespacedKey(sound)) {
+            throw new IllegalArgumentException("Sound is not a valid namespaced key.");
         }
+
+        return null;
+    }
+
+    /**
+     * Gets the minecraft key that should be played for a sound.
+     *
+     * @param sound The sound as set in configurations, commands or inventories.
+     * @param type  The {@link SoundType} of the sound, null if the sound is not one.
+     * @return The minecraft key of the sound, or the sound itself in case it is a custom sound from a resource pack.
+     */
+    private static @NotNull String resolveSound(@NotNull String sound, @Nullable SoundType type) {
+        if (type != null) return type.getSound().orElse("block.note_block.pling");
+
+        return SoundType.getSoundByName(sound).orElse(sound);
     }
 
     /**
@@ -229,12 +240,7 @@ public class Sound {
      */
     public void setSound(@NotNull String sound) {
         this.soundType = parseSound(sound);
-
-        if (soundType != null) {
-            this.sound = soundType.getSound().orElse("block.note_block.pling");
-        } else {
-            this.sound = sound;
-        }
+        this.sound = resolveSound(sound, soundType);
     }
 
     /**

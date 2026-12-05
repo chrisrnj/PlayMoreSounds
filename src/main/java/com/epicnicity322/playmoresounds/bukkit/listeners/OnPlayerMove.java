@@ -169,7 +169,7 @@ public final class OnPlayerMove implements Listener {
                 for (String sound : soundsSection.getNodes().keySet()) {
                     String soundToStop = soundsSection.getString(sound + ".Sound").orElse("");
 
-                    sounds.add(SoundType.getPresentSoundNames().contains(soundToStop) ? SoundType.valueOf(soundToStop).getSound().orElse("") : soundToStop);
+                    sounds.add(SoundType.getSoundByName(soundToStop).orElse(soundToStop));
                 }
 
             soundsToStop.put(key, sounds);

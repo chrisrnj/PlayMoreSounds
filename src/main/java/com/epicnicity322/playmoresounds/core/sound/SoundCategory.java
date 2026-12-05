@@ -32,6 +32,7 @@ public enum SoundCategory {
     NEUTRAL("NEUTRAL", "NEUTRAL"),
     PLAYER("PLAYER", "PLAYERS"),
     RECORD("RECORD", "RECORDS"),
+    UI("UI", "UI"),
     VOICE("VOICE", "VOICE"),
     WEATHER("WEATHER", "WEATHER");
 

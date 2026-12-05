@@ -18,7 +18,6 @@
 
 package com.epicnicity322.playmoresounds.bukkit.util;
 
-import com.epicnicity322.epicpluginlib.bukkit.reflection.ReflectionUtil;
 import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
 import com.epicnicity322.playmoresounds.bukkit.listeners.*;
 import com.epicnicity322.playmoresounds.bukkit.sound.PlayableSound;
@@ -67,9 +66,9 @@ public final class ListenerRegister {
             listeners.add(new OnWeatherChange(instance));
 
             // Jump events are only available on PaperMC.
-            if (ReflectionUtil.getClass("com.destroystokyo.paper.event.player.PlayerJumpEvent") != null)
+            if (PMSHelper.classExists("com.destroystokyo.paper.event.player.PlayerJumpEvent"))
                 listeners.add(new OnPlayerJump(instance));
-            if (ReflectionUtil.getClass("com.destroystokyo.paper.event.entity.EntityJumpEvent") != null)
+            if (PMSHelper.classExists("com.destroystokyo.paper.event.entity.EntityJumpEvent"))
                 listeners.add(new OnEntityJump(instance));
         });
     }

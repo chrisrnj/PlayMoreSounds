@@ -101,6 +101,21 @@ public final class PMSHelper {
     }
 
     /**
+     * Checks if a class is present on the running server, without initializing it.
+     *
+     * @param name The fully qualified name of the class.
+     * @return Whether the class could be loaded.
+     */
+    public static boolean classExists(@NotNull String name) {
+        try {
+            Class.forName(name, false, PMSHelper.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
+    }
+
+    /**
      * @return True if Halloween Event is enabled and today is halloween.
      */
     public static boolean halloweenEvent() {
