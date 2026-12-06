@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A minecraft plugin that manages and plays sounds.
- * Copyright (C) 2023-2025 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2023-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by

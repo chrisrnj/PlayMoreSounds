@@ -74,6 +74,7 @@ public final class ListenerRegister {
     }
 
     public void registerAll() {
+        PlayMoreSounds.logger().log("Registering listeners...");
         int count = 0;
 
         for (PMSListener listener : listeners) {

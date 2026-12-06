@@ -26,14 +26,14 @@ import org.jetbrains.annotations.Nullable;
 import org.jspecify.annotations.NonNull;
 import org.spongepowered.api.Game;
 import org.spongepowered.api.ResourceKey;
-import org.spongepowered.api.entity.living.Living;
+import org.spongepowered.api.entity.Entity;
 import org.spongepowered.api.scheduler.ScheduledTask;
 import org.spongepowered.api.scheduler.Scheduler;
 import org.spongepowered.api.world.World;
 import org.spongepowered.api.world.server.ServerWorld;
 import org.spongepowered.plugin.PluginContainer;
 
-public final class SpongeTaskFactory implements TaskFactory<Living> {
+public final class SpongeTaskFactory implements TaskFactory<Entity> {
     private final @NotNull PluginContainer plugin;
     private final @NotNull Game game;
 
@@ -64,7 +64,7 @@ public final class SpongeTaskFactory implements TaskFactory<Living> {
     }
 
     @Override
-    public @NotNull Task delayedFor(@NonNull Living entity, @NotNull Runnable runnable, @Nullable Runnable retired, long delay) {
+    public @NotNull Task delayedFor(@NonNull Entity entity, @NotNull Runnable runnable, @Nullable Runnable retired, long delay) {
         World<?, ?> w = entity.world();
         ScheduledTask task = w.scheduler().submit(org.spongepowered.api.scheduler.Task.builder().delay(Ticks.duration(delay)).plugin(plugin).execute(runnable).build());
 

@@ -29,7 +29,7 @@ import org.spongepowered.api.ResourceKey;
 import org.spongepowered.api.data.Key;
 import org.spongepowered.api.data.value.Value;
 import org.spongepowered.api.effect.potion.PotionEffectTypes;
-import org.spongepowered.api.entity.living.Living;
+import org.spongepowered.api.entity.Entity;
 import org.spongepowered.api.entity.living.player.Player;
 import org.spongepowered.api.entity.living.player.gamemode.GameModes;
 import org.spongepowered.api.entity.living.player.server.ServerPlayer;
@@ -39,7 +39,7 @@ import org.spongepowered.plugin.PluginContainer;
 
 import java.util.*;
 
-public final class SpongePlayerUtil implements PlayerUtil<Player, Living> {
+public final class SpongePlayerUtil implements PlayerUtil<Player, Entity> {
     private final @NotNull Game game;
     private final @NotNull Key<Value<Boolean>> stateKey;
 
@@ -99,7 +99,7 @@ public final class SpongePlayerUtil implements PlayerUtil<Player, Living> {
     }
 
     @Override
-    public @NotNull WorldPos wPos(@NonNull Living entity) {
+    public @NotNull WorldPos wPos(@NonNull Entity entity) {
         Location<?, ?> loc = entity.location();
         return new WorldPos(entity.world().toString(), new Pos(loc.x(), loc.y(), loc.z()));
     }
@@ -111,8 +111,8 @@ public final class SpongePlayerUtil implements PlayerUtil<Player, Living> {
     }
 
     @Override
-    public float yaw(@NonNull Living entity) {
-        return (float) entity.headRotation().get().y();
+    public float yaw(@NonNull Entity entity) {
+        return (float) entity.rotation().y();
     }
 
     @Override
@@ -121,7 +121,7 @@ public final class SpongePlayerUtil implements PlayerUtil<Player, Living> {
     }
 
     @Override
-    public @NonNull Living asEntity(@NonNull Player player) {
+    public @NonNull Entity asEntity(@NonNull Player player) {
         return player;
     }
 

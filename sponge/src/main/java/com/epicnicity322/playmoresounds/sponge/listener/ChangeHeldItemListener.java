@@ -1,6 +1,6 @@
 /*
  * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
- * Copyright (C) 2023-2026 Christiano Rangel
+ * Copyright (C) 2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -22,26 +22,31 @@ import com.epicnicity322.playmoresounds.core.listener.SinglePMSListener;
 import com.epicnicity322.playmoresounds.core.sound.SoundManager;
 import com.epicnicity322.playmoresounds.core.util.PlatformUtil;
 import org.jetbrains.annotations.NotNull;
-import org.spongepowered.api.entity.living.Living;
+import org.spongepowered.api.entity.Entity;
 import org.spongepowered.api.entity.living.player.Player;
 import org.spongepowered.api.event.Listener;
 import org.spongepowered.api.event.Order;
+import org.spongepowered.api.event.filter.IsCancelled;
 import org.spongepowered.api.event.item.inventory.ChangeInventoryEvent;
+import org.spongepowered.api.util.Tristate;
 
 import java.util.Optional;
 
 public final class ChangeHeldItemListener extends SinglePMSListener {
-    private final @NotNull SoundManager<Player, Living> soundManager;
+    private final @NotNull SoundManager<Player, Entity> soundManager;
 
-    public ChangeHeldItemListener(@NotNull PlatformUtil platformUtil, @NotNull SoundManager<Player, Living> soundManager) {
+    public ChangeHeldItemListener(@NotNull PlatformUtil platformUtil, @NotNull SoundManager<Player, Entity> soundManager) {
         super(platformUtil, "Change Held Item");
         this.soundManager = soundManager;
     }
 
     @Listener(order = Order.POST)
+    @IsCancelled(Tristate.UNDEFINED)
     public void onChangeHeldItem(ChangeInventoryEvent.Held event) {
-        Optional<Player> player = event.cause().first(Player.class);
-        if (player.isEmpty()) return;
-        soundManager.play(sound, player.get());
+        if (!event.isCancelled() || !sound.cancellable()) {
+            Optional<Player> player = event.cause().first(Player.class);
+            if (player.isEmpty()) return;
+            soundManager.play(sound, player.get());
+        }
     }
 }

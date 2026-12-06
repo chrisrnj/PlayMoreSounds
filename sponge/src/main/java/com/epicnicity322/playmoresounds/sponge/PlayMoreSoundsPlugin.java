@@ -18,23 +18,26 @@
 
 package com.epicnicity322.playmoresounds.sponge;
 
+import com.epicnicity322.epicpluginlib.core.config.ConfigurationHolder;
+import com.epicnicity322.epicpluginlib.core.logger.ConsoleLogger;
+import com.epicnicity322.epicpluginlib.sponge.logger.Logger;
+import com.epicnicity322.playmoresounds.core.PlayMoreSounds;
 import com.epicnicity322.playmoresounds.core.config.Configurations;
 import com.epicnicity322.playmoresounds.core.sound.SoundManager;
 import com.epicnicity322.playmoresounds.core.util.PlatformUtil;
 import com.epicnicity322.playmoresounds.core.util.PlayerUtil;
 import com.epicnicity322.playmoresounds.core.util.SoundsToggleState;
 import com.epicnicity322.playmoresounds.core.util.TaskFactory;
-import com.epicnicity322.playmoresounds.sponge.listener.ChangeHeldItemListener;
+import com.epicnicity322.playmoresounds.sponge.util.ListenerRegister;
 import com.epicnicity322.playmoresounds.sponge.util.SpongePlatformUtil;
 import com.epicnicity322.playmoresounds.sponge.util.SpongePlayerUtil;
 import com.epicnicity322.playmoresounds.sponge.util.SpongeTaskFactory;
 import com.google.inject.Inject;
-import org.apache.logging.log4j.Logger;
 import org.bstats.sponge.Metrics;
 import org.jetbrains.annotations.NotNull;
 import org.spongepowered.api.Game;
 import org.spongepowered.api.Server;
-import org.spongepowered.api.entity.living.Living;
+import org.spongepowered.api.entity.Entity;
 import org.spongepowered.api.entity.living.player.Player;
 import org.spongepowered.api.event.Listener;
 import org.spongepowered.api.event.lifecycle.RefreshGameEvent;
@@ -42,35 +45,62 @@ import org.spongepowered.api.event.lifecycle.StartingEngineEvent;
 import org.spongepowered.plugin.PluginContainer;
 import org.spongepowered.plugin.builtin.jvm.Plugin;
 
+import java.util.Map;
+
 @Plugin("playmoresounds")
 public final class PlayMoreSoundsPlugin {
     private final @NotNull Logger logger;
-    private final @NotNull PlatformUtil platformUtil;
-    private final @NotNull PlayerUtil<Player, Living> playerUtil;
-    private final @NotNull TaskFactory<Living> taskFactory;
-    private final @NotNull SoundsToggleState<Player> toggleStates;
-    private final @NotNull SoundManager<Player, Living> soundManager;
+    private final @NotNull ListenerRegister listenerRegister;
 
     @Inject
-    public PlayMoreSoundsPlugin(@NotNull PluginContainer plugin, @NotNull Logger logger, @NotNull Game game, @NotNull Metrics.Factory metricsFactory) {
-        this.logger = logger;
-        platformUtil = new SpongePlatformUtil(plugin, game);
-        playerUtil = new SpongePlayerUtil(plugin, game);
-        taskFactory = new SpongeTaskFactory(plugin, game);
-        toggleStates = new SoundsToggleState<>(playerUtil);
-        soundManager = new SoundManager<>(playerUtil, toggleStates, taskFactory);
+    public PlayMoreSoundsPlugin(@NotNull PluginContainer plugin, @NotNull org.apache.logging.log4j.Logger logger, @NotNull Game game, @NotNull Metrics.Factory metricsFactory) {
+        this.logger = new Logger("&6[&9PlayMoreSounds&6]&e ", logger);
+        PlayMoreSounds.setLogger(this.logger);
+
+        @NotNull PlatformUtil platformUtil = new SpongePlatformUtil(plugin, game);
+        @NotNull PlayerUtil<Player, Entity> playerUtil = new SpongePlayerUtil(plugin, game);
+        @NotNull TaskFactory<Entity> taskFactory = new SpongeTaskFactory(plugin, game);
+        @NotNull SoundsToggleState<Player> toggleStates = new SoundsToggleState<>(playerUtil);
+        @NotNull SoundManager<Player, Entity> soundManager = new SoundManager<>(playerUtil, toggleStates, taskFactory);
+        listenerRegister = new ListenerRegister(platformUtil, soundManager);
+
         metricsFactory.make(8393);
+    }
+
+    /**
+     * Reloads all configurations and listeners of PlayMoreSounds.
+     *
+     * @return Whether all configurations loaded successfully.
+     */
+    public boolean reload() {
+        logger.log("Loading configurations...");
+        Map<ConfigurationHolder, Exception> exceptions = Configurations.manager().loadConfigurations();
+
+        exceptions.forEach((config, exception) -> {
+            logger.log("Something went wrong while loading the configuration '" + config.path().getFileName() + "':", ConsoleLogger.Level.ERROR);
+            exception.printStackTrace();
+            logger.log("Since the configuration could not be loaded, default values will be used.", ConsoleLogger.Level.ERROR);
+        });
+
+        listenerRegister.registerAll();
+
+        return exceptions.isEmpty();
     }
 
     @Listener
     public void onServerStarting(final StartingEngineEvent<Server> event) {
-        Configurations.manager().loadConfigurations();
-        new ChangeHeldItemListener(platformUtil, soundManager).register();
-        logger.info("Loaded change held item listener");
+        boolean success = reload();
+
+        if (success) {
+            logger.log("&aPlayMoreSounds was enabled successfully!");
+        } else {
+            logger.log("&cPlayMoreSounds had some issues while enabling.");
+            logger.log("&cPlease go back in the log for more information.");
+        }
     }
 
     @Listener
     public void onRefreshGame(final RefreshGameEvent event) {
-        logger.info("refresh.");
+        reload();
     }
 }

@@ -37,7 +37,7 @@ public final class SpongePlatformUtil implements PlatformUtil {
 
     @Override
     public <L extends PMSListener> void registerEvents(L listener) {
-        game.eventManager().registerListeners(plugin, listener, MethodHandles.publicLookup());
+        game.eventManager().registerListeners(plugin, listener, MethodHandles.lookup());
     }
 
     @Override

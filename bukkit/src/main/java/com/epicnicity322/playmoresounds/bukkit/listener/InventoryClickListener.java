@@ -42,9 +42,11 @@ public final class InventoryClickListener extends SinglePMSListener implements L
     public void onInventoryClick(InventoryClickEvent event) {
         if (event.getClickedInventory() == null) return;
         ItemStack item = event.getCurrentItem();
-        if (item == null) item = event.getCursor();
-        //noinspection ConstantValue - item may be null on older versions.
-        if (item == null) return;
+        if (item == null || item.isEmpty()) {
+            item = event.getCursor();
+            //noinspection ConstantValue - item may be null on older versions.
+            if (item == null || item.isEmpty()) return;
+        }
 
         if (!event.isCancelled() || !sound.cancellable()) {
             soundManager.play(sound, (Player) event.getWhoClicked());
