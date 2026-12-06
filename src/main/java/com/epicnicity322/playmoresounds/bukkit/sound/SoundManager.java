@@ -112,9 +112,7 @@ public final class SoundManager {
 
         Runnable stopper = () -> {
             if (sounds == null)
-                for (SoundType toStop : SoundType.getPresentSoundTypes())
-                    // Sounds of #getSoundTypes() are always present.
-                    player.stopSound(toStop.getSound().orElse(""));
+                player.stopAllSounds();
             else
                 for (String sound : sounds)
                     player.stopSound(sound);

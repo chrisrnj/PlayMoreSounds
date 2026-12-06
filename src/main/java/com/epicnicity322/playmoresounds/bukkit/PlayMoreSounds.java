@@ -23,7 +23,6 @@ import com.epicnicity322.epicpluginlib.bukkit.logger.Logger;
 import com.epicnicity322.epicpluginlib.core.EpicPluginLib;
 import com.epicnicity322.epicpluginlib.core.config.ConfigurationHolder;
 import com.epicnicity322.epicpluginlib.core.logger.ConsoleLogger;
-import com.epicnicity322.epicpluginlib.core.tools.Version;
 import com.epicnicity322.epicpluginlib.core.util.PathUtils;
 import com.epicnicity322.playmoresounds.bukkit.command.CommandLoader;
 import com.epicnicity322.playmoresounds.bukkit.command.subcommands.AddonsSubCommand;
@@ -42,6 +41,7 @@ import com.epicnicity322.playmoresounds.core.config.Configurations;
 import com.epicnicity322.playmoresounds.core.sound.SoundType;
 import com.epicnicity322.playmoresounds.core.util.LoadableHashSet;
 import com.epicnicity322.playmoresounds.core.util.PMSHelper;
+import org.apache.maven.artifact.versioning.ComparableVersion;
 import com.epicnicity322.yamlhandler.YamlConfigurationLoader;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.UnknownDependencyException;
@@ -74,8 +74,8 @@ public final class PlayMoreSounds extends JavaPlugin {
 
     static {
         // Checking if EpicPluginLib is outdated.
-        if (EpicPluginLib.version.compareTo(new Version("2.3")) < 0) {
-            throw new UnknownDependencyException("You are running an old version of EpicPluginLib, make sure you are using 2.2.1 or similar.");
+        if (EpicPluginLib.VERSION.compareTo(new ComparableVersion("3.0")) < 0) {
+            throw new UnknownDependencyException("You are running an old version of EpicPluginLib, this version of PlayMoreSounds requires EpicPluginLib 3.0 or newer.");
         }
 
         PlayMoreSoundsCore.getErrorHandler().setLogger(logger);
@@ -306,16 +306,14 @@ public final class PlayMoreSounds extends JavaPlugin {
             errorHandler.report(e, "PMS Loading Error (Unknown):");
         } finally {
             if (success) {
-                var serverVersion = EpicPluginLib.Platform.getVersion();
+                var serverVersion = EpicPluginLib.Platform.version();
 
                 logger.log("&6============================================");
                 logger.log("&aPlayMoreSounds has been enabled");
-                logger.log("&a" + SoundType.getPresentSoundTypes().size() + " sounds available on " + serverVersion);
+                logger.log("&a" + SoundType.getPresentSoundNames().size() + " sounds available on " + serverVersion);
                 logger.log("&6============================================");
 
-                if (serverVersion.compareTo(new Version("1.17")) < 0) {
-                    logger.log("PlayMoreSounds detected you are on version " + serverVersion + ". This version is not supported so errors will no longer be logged.", ConsoleLogger.Level.WARN);
-                } else if (serverVersion.compareTo(new Version("1.20")) >= 0) {
+                if (serverVersion.compareTo(new ComparableVersion("26.3")) < 0) {
                     logger.log("PlayMoreSounds detected you are on version " + serverVersion + ". This version was not tested and might throw errors.", ConsoleLogger.Level.WARN);
                 }
 

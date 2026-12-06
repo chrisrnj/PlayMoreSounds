@@ -79,7 +79,7 @@ public final class RegionManager {
                     config.getString("Sound Regions.Wand.Name").orElse("&6&l&nRegion Selection Tool")));
 
             if (config.getBoolean("Sound Regions.Wand.Glowing").orElse(false))
-                meta.addEnchant(Enchantment.DURABILITY, 1, false);
+                meta.addEnchant(Enchantment.UNBREAKING, 1, false);
 
             meta.addItemFlags(ItemFlag.values());
             item.setItemMeta(meta);

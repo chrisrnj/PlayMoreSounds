@@ -107,17 +107,10 @@ public final class PlaySubCommand extends Command implements Helpable {
             return;
 
         String sound = args[1];
+        Optional<String> availableSound = SoundType.getSoundByName(sound);
 
-        if (SoundType.getPresentSoundNames().contains(sound.toUpperCase(Locale.ROOT))) {
-            SoundType type = SoundType.valueOf(sound.toUpperCase(Locale.ROOT));
-            Optional<String> versionSound = type.getSound();
-
-            if (versionSound.isPresent()) {
-                sound = versionSound.get();
-            } else {
-                lang.send(sender, lang.get("Play.Error.Unavailable").replace("<sound>", sound));
-                return;
-            }
+        if (availableSound.isPresent()) {
+            sound = availableSound.get();
         } else if (!PMSHelper.isNamespacedKey(sound)) {
             lang.send(sender, lang.get("Play.Error.Invalid Sound").replace("<sound>", sound));
             return;

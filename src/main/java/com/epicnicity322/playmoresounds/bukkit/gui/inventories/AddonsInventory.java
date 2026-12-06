@@ -30,6 +30,10 @@ import com.epicnicity322.playmoresounds.core.PlayMoreSoundsCore;
 import com.epicnicity322.playmoresounds.core.PlayMoreSoundsVersion;
 import com.epicnicity322.playmoresounds.core.addons.PMSAddon;
 import com.epicnicity322.playmoresounds.core.util.PMSHelper;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -41,9 +45,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.NotNull;
-import org.json.simple.JSONArray;
-import org.json.simple.JSONObject;
-import org.json.simple.parser.JSONParser;
 
 import java.io.ByteArrayOutputStream;
 import java.io.FileOutputStream;
@@ -117,16 +118,23 @@ public final class AddonsInventory implements PMSInventory {
     }
 
     /**
-     * Goes through the assets {@link JSONArray} looking for the download url of Addons.zip file. PlayMoreSounds currently
+     * Goes through the assets {@link JsonArray} looking for the download url of Addons.zip file. PlayMoreSounds currently
      * has only PlayMoreSounds.jar and Addons.zip in assets, but I can't predict if I want to add more stuff in the future.
      */
-    private static String findAddonsDownloadURL(JSONArray assets) {
-        for (Object asset : assets) {
-            var jsonAsset = (JSONObject) asset;
+    private static String findAddonsDownloadURL(JsonArray assets) {
+        if (assets == null) return null;
 
-            if (!jsonAsset.get("name").equals("Addons.zip")) continue;
+        for (JsonElement asset : assets) {
+            if (!asset.isJsonObject()) continue;
+            var jsonAsset = asset.getAsJsonObject();
+            var name = jsonAsset.get("name");
 
-            return jsonAsset.get("browser_download_url").toString();
+            if (name == null || !name.isJsonPrimitive() || !"Addons.zip".equals(name.getAsString())) continue;
+
+            var url = jsonAsset.get("browser_download_url");
+            if (url == null || !url.isJsonPrimitive()) continue;
+
+            return url.getAsString();
         }
 
         return null;
@@ -179,7 +187,7 @@ public final class AddonsInventory implements PMSInventory {
                 }
             }
 
-            JSONObject releaseData = null;
+            JsonObject releaseData = null;
 
             // Getting the github release information.
             repeatingTitle = Bukkit.getScheduler().runTaskTimer(PlayMoreSounds.getInstance(), () -> player.sendTitle(lang.getColored("Addons.Download.Downloading.Title"), lang.getColored("Addons.Download.Downloading.Subtitle.Info"), 5, 10, 5), 0, 25);
@@ -193,15 +201,17 @@ public final class AddonsInventory implements PMSInventory {
                     throw downloader.getException();
                 }
 
-                var releases = (JSONArray) new JSONParser().parse(baos.toString());
+                var releases = JsonParser.parseString(baos.toString()).getAsJsonArray();
 
                 if (latest) {
-                    releaseData = (JSONObject) releases.get(0);
+                    if (!releases.isEmpty()) releaseData = releases.get(0).getAsJsonObject();
                 } else {
-                    for (Object tagObject : releases) {
-                        var jsonTag = (JSONObject) tagObject;
+                    for (JsonElement tagObject : releases) {
+                        if (!tagObject.isJsonObject()) continue;
+                        var jsonTag = tagObject.getAsJsonObject();
+                        var tagName = jsonTag.get("tag_name");
 
-                        if (jsonTag.get("tag_name").equals(PlayMoreSoundsVersion.version)) {
+                        if (tagName != null && tagName.isJsonPrimitive() && tagName.getAsString().equals(PlayMoreSoundsVersion.version)) {
                             releaseData = jsonTag;
                             break;
                         }
@@ -216,9 +226,16 @@ public final class AddonsInventory implements PMSInventory {
                 }
             }
 
+            if (releaseData == null) {
+                repeatingTitle.cancel();
+                Bukkit.getScheduler().runTask(PlayMoreSounds.getInstance(), () -> player.sendTitle(lang.getColored("Addons.Download.Error.Title"), lang.getColored("Addons.Download.Error.Subtitle"), 10, 20, 10));
+                lang.send(player, lang.get("Addons.Download.Error.Not Found").replace("<version>", PlayMoreSoundsVersion.version));
+                throw new NullPointerException();
+            }
+
             repeatingTitle.cancel();
 
-            String addonsDownloadURL = findAddonsDownloadURL((JSONArray) releaseData.get("assets"));
+            String addonsDownloadURL = findAddonsDownloadURL(releaseData.getAsJsonArray("assets"));
 
             if (addonsDownloadURL == null) {
                 Bukkit.getScheduler().runTask(PlayMoreSounds.getInstance(), () -> player.sendTitle(lang.getColored("Addons.Download.Error.Title"), lang.getColored("Addons.Download.Error.Subtitle"), 10, 20, 10));

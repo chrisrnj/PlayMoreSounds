@@ -307,7 +307,7 @@ public class RichSoundInventory implements PMSInventory {
 
             meta.setLore(lore);
 
-            if (glowing) meta.addEnchant(Enchantment.DURABILITY, 1, true);
+            if (glowing) meta.addEnchant(Enchantment.UNBREAKING, 1, true);
 
             meta.addItemFlags(ItemFlag.values());
             soundItem.setItemMeta(meta);

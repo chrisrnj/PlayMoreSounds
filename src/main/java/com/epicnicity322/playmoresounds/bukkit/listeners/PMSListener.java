@@ -31,7 +31,6 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import javax.annotation.concurrent.ThreadSafe;
 import java.nio.file.Path;
 import java.util.Optional;
 
@@ -41,7 +40,6 @@ import java.util.Optional;
  * When PlayMoreSounds is loaded or reloaded and this class is in {@link ListenerRegister#getListeners()}, the method
  * {@link #load()} is called.
  */
-@ThreadSafe
 public abstract class PMSListener implements Listener {
     protected final @NotNull PlayMoreSounds plugin;
     private @Nullable PlayableRichSound richSound;

@@ -172,7 +172,7 @@ public final class InventoryUtils {
         itemMeta.setLore(Arrays.asList(PlayMoreSounds.getLanguage().getColored(configPath + ".Lore").split("<line>")));
 
         if (config.getBoolean(configPath + ".Glowing").orElse(false))
-            itemMeta.addEnchant(Enchantment.DURABILITY, 1, true);
+            itemMeta.addEnchant(Enchantment.UNBREAKING, 1, true);
 
         itemMeta.addItemFlags(ItemFlag.values());
 

@@ -60,14 +60,14 @@ public final class ListInventory implements PMSInventory {
             rowsPerPage = 1;
         }
 
-        HashMap<Integer, ArrayList<SoundType>> soundPages = PMSHelper.splitIntoPages(SoundType.getPresentSoundTypes(), rowsPerPage * 9);
+        HashMap<Integer, ArrayList<Map.Entry<String, String>>> soundPages = PMSHelper.splitIntoPages(SoundType.getPresentSounds().entrySet(), rowsPerPage * 9);
 
         if (page > soundPages.size())
             page = soundPages.size();
         else if (page < 1)
             page = 1;
 
-        ArrayList<SoundType> soundList = soundPages.get(page);
+        ArrayList<Map.Entry<String, String>> soundList = soundPages.get(page);
         this.page = page;
         int count = 18;
         int size = count + (soundList.size() % 9 == 0 ? soundList.size() : soundList.size() + (9 - (soundList.size() % 9)));
@@ -96,17 +96,17 @@ public final class ListInventory implements PMSInventory {
             soundMaterials = Configurations.CONFIG.getConfigurationHolder().getDefaultConfiguration().getCollection("List.Inventory.Sound Item.Material", Object::toString);
         Iterator<String> soundMaterialsIterator = getIterator(soundMaterials, page);
 
-        for (SoundType sound : soundList) {
+        for (Map.Entry<String, String> sound : soundList) {
             if (!soundMaterialsIterator.hasNext()) soundMaterialsIterator = soundMaterials.iterator();
 
             var soundItem = new ItemStack(ObjectUtils.getOrDefault(Material.matchMaterial(soundMaterialsIterator.next()), Material.STONE));
             var soundItemMeta = soundItem.getItemMeta();
 
-            soundItemMeta.setDisplayName(lang.getColored("List.Inventory.Items.Sound.Display Name").replace("<sound>", sound.name()));
+            soundItemMeta.setDisplayName(lang.getColored("List.Inventory.Items.Sound.Display Name").replace("<sound>", sound.getKey()));
             soundItemMeta.setLore(Arrays.asList(lang.getColored("List.Inventory.Items.Sound.Lore").split("<line>")));
 
             if (config.getBoolean("List.Inventory.Items.Sound.Glowing").orElse(false))
-                soundItemMeta.addEnchant(Enchantment.DURABILITY, 1, true);
+                soundItemMeta.addEnchant(Enchantment.UNBREAKING, 1, true);
 
             soundItemMeta.addItemFlags(ItemFlag.values());
 
@@ -114,7 +114,7 @@ public final class ListInventory implements PMSInventory {
             inventory.setItem(count, soundItem);
             buttons.put(count, event -> {
                 Player player = (Player) event.getWhoClicked();
-                player.playSound(player.getLocation(), sound.getSound().orElse("block.note_block.pling"), 10, 1);
+                player.playSound(player.getLocation(), sound.getValue(), 10, 1);
             });
             count++;
         }
@@ -134,7 +134,7 @@ public final class ListInventory implements PMSInventory {
             rowsPerPage = 1;
         }
 
-        TreeMap<Integer, ArrayList<SoundType>> soundPages = new TreeMap<>(PMSHelper.splitIntoPages(SoundType.getPresentSoundTypes(), rowsPerPage * 9));
+        TreeMap<Integer, ArrayList<Map.Entry<String, String>>> soundPages = new TreeMap<>(PMSHelper.splitIntoPages(SoundType.getPresentSounds().entrySet(), rowsPerPage * 9));
         synchronized (listInventories) {
             for (var page : soundPages.keySet()) {
                 listInventories.add(new ListInventory(page));

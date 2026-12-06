@@ -102,10 +102,14 @@ public class PlayableSound extends Sound implements Delayable {
         for (Player listener : listeners) {
             if (!event.validateListener(listener)) continue;
 
-            if (event.playingGlobally()) {
-                listener.playSound(listener.getLocation(), getSound(), getCategory().asBukkit(), getVolume(), getPitch());
+            var category = getCategory().asBukkit();
+            var location = event.playingGlobally() ? listener.getLocation() : event.location;
+
+            if (category == null) {
+                // The running server has no sound categories.
+                listener.playSound(location, getSound(), getVolume(), getPitch());
             } else {
-                listener.playSound(event.location, getSound(), getCategory().asBukkit(), getVolume(), getPitch());
+                listener.playSound(location, getSound(), category, getVolume(), getPitch());
             }
         }
     }
