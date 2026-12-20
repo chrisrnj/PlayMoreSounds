@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,7 +18,7 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import com.epicnicity322.playmoresounds.bukkit.sound.PlayableRichSound;
 import com.epicnicity322.playmoresounds.core.config.Configurations;
 import org.bukkit.Bukkit;
@@ -32,7 +32,7 @@ public final class OnPlayerToggleFlight extends PMSListener {
     private PlayableRichSound stopSound;
     private PlayableRichSound startSound;
 
-    public OnPlayerToggleFlight(@NotNull PlayMoreSounds plugin) {
+    public OnPlayerToggleFlight(@NotNull PlayMoreSoundsPlugin plugin) {
         super(plugin);
     }
 
@@ -43,7 +43,7 @@ public final class OnPlayerToggleFlight extends PMSListener {
 
     @Override
     public void load() {
-        var sounds = Configurations.SOUNDS.getConfigurationHolder().getConfiguration();
+        var sounds = Configurations.SOUNDS.config();
         stopSound = getRichSound(sounds.getConfigurationSection("Stop Flying"));
         startSound = getRichSound(sounds.getConfigurationSection("Start Flying"));
 

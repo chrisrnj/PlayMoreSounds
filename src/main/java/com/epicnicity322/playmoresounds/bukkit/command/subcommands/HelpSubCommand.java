@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,11 +21,14 @@ package com.epicnicity322.playmoresounds.bukkit.command.subcommands;
 import com.epicnicity322.epicpluginlib.bukkit.command.Command;
 import com.epicnicity322.epicpluginlib.bukkit.command.CommandRunnable;
 import com.epicnicity322.epicpluginlib.core.logger.ConsoleLogger;
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
-import com.epicnicity322.playmoresounds.bukkit.command.CommandLoader;
-import com.epicnicity322.playmoresounds.core.PlayMoreSoundsCore;
+import com.epicnicity322.epicpluginlib.core.logger.ErrorReport;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
+
+import static com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin.lang;
+import static com.epicnicity322.playmoresounds.core.PlayMoreSounds.errorHandler;
+import static com.epicnicity322.playmoresounds.core.PlayMoreSounds.logger;
 
 public final class HelpSubCommand extends Command implements Helpable {
     @Override
@@ -40,26 +43,27 @@ public final class HelpSubCommand extends Command implements Helpable {
 
     @Override
     public @NotNull CommandRunnable onHelp() {
-        return (label, sender, args) -> PlayMoreSounds.getLanguage().send(sender, false, PlayMoreSounds.getLanguage().get("Help.Help").replace("<label>", label));
+        return (label, sender, args) -> lang().send(sender, false, lang().get("Help.Help").replace("<label>", label));
     }
 
     @Override
     protected @NotNull CommandRunnable getNoPermissionRunnable() {
-        return (label, sender, args) -> PlayMoreSounds.getLanguage().send(sender, PlayMoreSounds.getLanguage().get("General.No Permission"));
+        return (label, sender, args) -> lang().sendKey(sender, "General.No Permission");
     }
 
     @Override
     public void run(@NotNull String label, @NotNull CommandSender sender, @NotNull String[] args) {
-        var lang = PlayMoreSounds.getLanguage();
-        lang.send(sender, lang.get("Help.Header").replace("<page>", "1").replace("<totalPages>", "1"));
+        lang().send(sender, lang().get("Help.Header").replace("<page>", "1").replace("<totalPages>", "1"));
+        ErrorReport report = errorHandler();
 
-        for (var command : CommandLoader.getCommands()) {
+        assert PlayMoreSoundsPlugin.commandLoader() != null;
+        for (var command : PlayMoreSoundsPlugin.commandLoader().commands()) {
             if (command instanceof Helpable helpable && (command.getPermission() == null || sender.hasPermission(command.getPermission()))) {
                 try {
                     helpable.onHelp().run(label, sender, args);
                 } catch (Throwable t) {
-                    PlayMoreSounds.getConsoleLogger().log("Something went wrong when trying to run onHelp for command: " + command.getName(), ConsoleLogger.Level.WARN);
-                    PlayMoreSoundsCore.getErrorHandler().report(t, "On Help for command " + command.getName() + ":");
+                    logger().log("Something went wrong when trying to run onHelp for command: " + command.getName(), ConsoleLogger.Level.WARN);
+                    report = report.handle(t, "On Help for command " + command.getName() + ":");
                 }
             }
         }

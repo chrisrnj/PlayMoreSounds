@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,7 +18,7 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import com.epicnicity322.playmoresounds.bukkit.sound.PlayableRichSound;
 import com.epicnicity322.playmoresounds.core.config.Configurations;
 import com.epicnicity322.yamlhandler.ConfigurationSection;
@@ -46,7 +46,7 @@ public final class OnEntityDamageByEntity extends PMSListener {
     private final @NotNull NamespacedKey killerUUID;
     private @Nullable HashSet<PlayableRichSound> conditions;
 
-    public OnEntityDamageByEntity(@NotNull PlayMoreSounds plugin) {
+    public OnEntityDamageByEntity(@NotNull PlayMoreSoundsPlugin plugin) {
         super(plugin);
 
         this.killerUUID = new NamespacedKey(plugin, "killer_uuid");
@@ -130,8 +130,8 @@ public final class OnEntityDamageByEntity extends PMSListener {
 
     @Override
     public void load() {
-        var sounds = Configurations.SOUNDS.getConfigurationHolder().getConfiguration();
-        var hitSounds = Configurations.HIT_SOUNDS.getConfigurationHolder().getConfiguration();
+        var sounds = Configurations.SOUNDS.config();
+        var hitSounds = Configurations.HIT_SOUNDS.config();
 
         // Adding specific hit sound conditions to map.
         conditions = null;

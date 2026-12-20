@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,7 +18,7 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import com.epicnicity322.playmoresounds.bukkit.sound.PlayableRichSound;
 import com.epicnicity322.playmoresounds.core.config.Configurations;
 import org.bukkit.Bukkit;
@@ -33,13 +33,13 @@ import org.jetbrains.annotations.Nullable;
 public final class OnPlayerKick extends PMSListener {
     private @Nullable PlayableRichSound playerBan;
 
-    public OnPlayerKick(@NotNull PlayMoreSounds plugin) {
+    public OnPlayerKick(@NotNull PlayMoreSoundsPlugin plugin) {
         super(plugin);
     }
 
     @Override
     public void load() {
-        var sounds = Configurations.SOUNDS.getConfigurationHolder().getConfiguration();
+        var sounds = Configurations.SOUNDS.config();
 
         synchronized (this) {
             setRichSound(getRichSound(sounds.getConfigurationSection("Player Kicked")));

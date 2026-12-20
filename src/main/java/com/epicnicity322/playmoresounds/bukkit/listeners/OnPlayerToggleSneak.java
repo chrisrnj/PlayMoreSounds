@@ -18,13 +18,13 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.jetbrains.annotations.NotNull;
 
 public final class OnPlayerToggleSneak extends PMSListener {
-    public OnPlayerToggleSneak(@NotNull PlayMoreSounds plugin) {
+    public OnPlayerToggleSneak(@NotNull PlayMoreSoundsPlugin plugin) {
         super(plugin);
     }
 

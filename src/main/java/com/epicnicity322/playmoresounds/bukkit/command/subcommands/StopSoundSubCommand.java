@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -20,7 +20,6 @@ package com.epicnicity322.playmoresounds.bukkit.command.subcommands;
 
 import com.epicnicity322.epicpluginlib.bukkit.command.Command;
 import com.epicnicity322.epicpluginlib.bukkit.command.CommandRunnable;
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
 import com.epicnicity322.playmoresounds.bukkit.command.CommandUtils;
 import com.epicnicity322.playmoresounds.bukkit.sound.SoundManager;
 import com.epicnicity322.playmoresounds.core.sound.SoundType;
@@ -31,10 +30,12 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
 
+import static com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin.lang;
+
 public final class StopSoundSubCommand extends Command implements Helpable {
     @Override
     public @NotNull CommandRunnable onHelp() {
-        return (label, sender, args) -> PlayMoreSounds.getLanguage().send(sender, false, PlayMoreSounds.getLanguage().get("Help.Stop Sound").replace("<label>", label));
+        return (label, sender, args) -> lang().send(sender, false, lang().get("Help.Stop Sound").replace("<label>", label));
     }
 
     @Override
@@ -48,27 +49,21 @@ public final class StopSoundSubCommand extends Command implements Helpable {
     }
 
     @Override
-    protected @Nullable CommandRunnable getNoPermissionRunnable() {
-        return (label, sender, args) -> PlayMoreSounds.getLanguage().send(sender, PlayMoreSounds.getLanguage().get("General.No Permission"));
+    protected @NotNull CommandRunnable getNoPermissionRunnable() {
+        return (label, sender, args) -> lang().sendKey(sender, "General.No Permission");
     }
 
     @Override
-    public @Nullable String getPermission() {
+    public @NotNull String getPermission() {
         return "playmoresounds.stopsound";
     }
 
     @Override
     public void run(@NotNull String label, @NotNull CommandSender sender, @NotNull String[] args) {
-        var lang = PlayMoreSounds.getLanguage();
-        HashSet<Player> targets = CommandUtils.getTargets(sender, args, 1, lang.get("General.Invalid Arguments")
-                        .replace("<label>", label).replace("<label2>", args[0])
-                        .replace("<args>", (sender instanceof Player ?
-                                "[" + lang.get("General.Target") + "]" : "<" + lang.get("General.Target") + ">")),
-                "playmoresounds.stopsound.others");
+        HashSet<Player> targets = CommandUtils.getTargets(sender, args, 1, lang().get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", (sender instanceof Player ? "[" + lang().get("General.Target") + "]" : "<" + lang().get("General.Target") + ">")), "playmoresounds.stopsound.others");
         HashSet<String> toStop = null;
 
-        if (targets == null)
-            return;
+        if (targets == null) return;
 
         if (args.length > 2) {
             toStop = new HashSet<>();
@@ -76,8 +71,7 @@ public final class StopSoundSubCommand extends Command implements Helpable {
             for (String sound : args[2].split(","))
                 if (SoundType.getPresentSoundNames().contains(sound.toUpperCase()))
                     toStop.add(SoundType.valueOf(sound.toUpperCase()).getSound().orElse(""));
-                else
-                    toStop.add(sound);
+                else toStop.add(sound);
         }
 
         for (Player player : targets)
@@ -85,9 +79,8 @@ public final class StopSoundSubCommand extends Command implements Helpable {
 
         String who = CommandUtils.getWho(targets, sender);
 
-        if (toStop == null)
-            lang.send(sender, lang.get("Stop Sound.Success.All").replace("<target>", who));
+        if (toStop == null) lang().send(sender, lang().get("Stop Sound.Success.All").replace("<target>", who));
         else
-            lang.send(sender, lang.get("Stop Sound.Success.Default").replace("<target>", who).replace("<sounds>", toStop.toString()));
+            lang().send(sender, lang().get("Stop Sound.Success.Default").replace("<target>", who).replace("<sounds>", toStop.toString()));
     }
 }

@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -19,7 +19,6 @@
 package com.epicnicity322.playmoresounds.core.sound;
 
 import com.epicnicity322.epicpluginlib.core.EpicPluginLib;
-import net.kyori.adventure.sound.Sound;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,17 +34,16 @@ public enum SoundCategory {
     VOICE("VOICE", "VOICE"),
     WEATHER("WEATHER", "WEATHER");
 
-    private @Nullable Sound.Source spongeValue;
     private @Nullable org.bukkit.SoundCategory bukkitValue;
 
     SoundCategory(@NotNull String spongeValue, @NotNull String bukkitValue) {
-        var platform = EpicPluginLib.Platform.getPlatform();
+        var platform = EpicPluginLib.Platform.current();
 
         if (platform == EpicPluginLib.Platform.SPONGE) {
-            try {
-                this.spongeValue = (Sound.Source) Sound.Source.class.getField(spongeValue).get(null);
-            } catch (Exception ignored) {
-            }
+//            try {
+//                this.spongeValue = (Sound.Source) Sound.Source.class.getField(spongeValue).get(null);
+//            } catch (Exception ignored) {
+//            }
         } else if (platform == EpicPluginLib.Platform.BUKKIT && StaticFields.bukkitSoundCategories) {
             this.bukkitValue = org.bukkit.SoundCategory.valueOf(bukkitValue);
         }
@@ -55,15 +53,11 @@ public enum SoundCategory {
      * @return Whether the current platform has sound categories available.
      */
     public static boolean hasSoundCategories() {
-        return StaticFields.bukkitSoundCategories || EpicPluginLib.Platform.getPlatform() == EpicPluginLib.Platform.SPONGE;
+        return StaticFields.bukkitSoundCategories || EpicPluginLib.Platform.current() == EpicPluginLib.Platform.SPONGE;
     }
 
     public @Nullable org.bukkit.SoundCategory asBukkit() {
         return bukkitValue;
-    }
-
-    public @Nullable Sound.Source asSponge() {
-        return spongeValue;
     }
 
     private static final class StaticFields {

@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,7 +18,7 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import com.epicnicity322.playmoresounds.bukkit.sound.PlayableRichSound;
 import com.epicnicity322.playmoresounds.core.config.Configurations;
 import com.epicnicity322.yamlhandler.ConfigurationSection;
@@ -45,7 +45,7 @@ public final class OnPlayerDeath extends PMSListener {
     private @Nullable PlayableRichSound playerKilled;
     private @Nullable PlayableRichSound playerKill;
 
-    public OnPlayerDeath(@NotNull PlayMoreSounds plugin) {
+    public OnPlayerDeath(@NotNull PlayMoreSoundsPlugin plugin) {
         super(plugin);
         lastDamageKey = new NamespacedKey(plugin, "last_damage");
         killerUUIDKey = new NamespacedKey(plugin, "killer_uuid");
@@ -58,8 +58,8 @@ public final class OnPlayerDeath extends PMSListener {
 
     @Override
     public void load() {
-        var sounds = Configurations.SOUNDS.getConfigurationHolder().getConfiguration();
-        var deathTypes = Configurations.DEATH_TYPES.getConfigurationHolder().getConfiguration();
+        var sounds = Configurations.SOUNDS.config();
+        var deathTypes = Configurations.DEATH_TYPES.config();
 
         // Adding specific death sounds to map.
         specificDeaths = null;

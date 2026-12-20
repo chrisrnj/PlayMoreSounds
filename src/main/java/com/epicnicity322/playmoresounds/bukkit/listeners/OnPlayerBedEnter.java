@@ -18,14 +18,14 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.player.PlayerBedEnterEvent;
 import org.jetbrains.annotations.NotNull;
 
 public final class OnPlayerBedEnter extends PMSListener {
-    public OnPlayerBedEnter(@NotNull PlayMoreSounds plugin) {
+    public OnPlayerBedEnter(@NotNull PlayMoreSoundsPlugin plugin) {
         super(plugin);
     }
 

@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -19,8 +19,8 @@
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
 import com.epicnicity322.epicpluginlib.core.logger.ConsoleLogger;
+import com.epicnicity322.epicpluginlib.core.scheduler.Scheduled;
 import com.epicnicity322.epicpluginlib.core.util.StringUtils;
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
 import com.epicnicity322.playmoresounds.bukkit.sound.PlayableRichSound;
 import com.epicnicity322.playmoresounds.core.config.Configurations;
 import com.epicnicity322.playmoresounds.core.util.PMSHelper;
@@ -29,7 +29,6 @@ import com.epicnicity322.yamlhandler.ConfigurationSection;
 import com.epicnicity322.yamlhandler.YamlConfigurationLoader;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
-import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -37,20 +36,23 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
 
+import static com.epicnicity322.playmoresounds.core.PlayMoreSounds.logger;
+import static com.epicnicity322.playmoresounds.core.PlayMoreSounds.taskFactory;
+
 public final class WorldTimeListener {
-    private static @Nullable BukkitTask timeCheckerTask;
+    private static @Nullable Scheduled timeCheckerTask;
 
     private WorldTimeListener() {
     }
 
-    public static void load(@NotNull PlayMoreSounds plugin) {
+    public static void load() {
         final Configuration timeTriggersConfig;
 
         // Creeper sounds throughout the day to scare players on Halloween.
         if (PMSHelper.halloweenEvent()) {
             timeTriggersConfig = getHalloweenWorldTimeTriggersConfig();
         } else {
-            timeTriggersConfig = Configurations.WORLD_TIME_TRIGGERS.getConfigurationHolder().getConfiguration();
+            timeTriggersConfig = Configurations.WORLD_TIME_TRIGGERS.config();
         }
 
         // Defining and populating time triggers according to config.
@@ -63,8 +65,7 @@ public final class WorldTimeListener {
 
             if (world == null) continue;
             for (Map.Entry<String, Object> timeNode : worldSection.getNodes().entrySet()) {
-                if (!StringUtils.isNumeric(timeNode.getKey()) || !(timeNode.getValue() instanceof ConfigurationSection timeSection)
-                        || !timeSection.getBoolean("Enabled").orElse(false)) {
+                if (!StringUtils.isNumeric(timeNode.getKey()) || !(timeNode.getValue() instanceof ConfigurationSection timeSection) || !timeSection.getBoolean("Enabled").orElse(false)) {
                     continue;
                 }
 
@@ -73,9 +74,7 @@ public final class WorldTimeListener {
                 } catch (NumberFormatException ignored) {
                 } catch (IllegalArgumentException soundException) {
                     // This should never happen for #getHalloweenWorldTimeTriggersConfig.
-                    PlayMoreSounds.getConsoleLogger().log("The sound " + timeSection.getPath() + " in config " +
-                            Configurations.WORLD_TIME_TRIGGERS.getConfigurationHolder().getPath().getFileName().toString() +
-                            " has a child sound with invalid namespaced key characters, so it was ignored.", ConsoleLogger.Level.WARN);
+                    logger().log("The sound " + timeSection.getPath() + " in config " + Configurations.WORLD_TIME_TRIGGERS.path().getFileName().toString() + " has a child sound with invalid namespaced key characters, so it was ignored.", ConsoleLogger.Level.WARN);
                 }
             }
         }
@@ -85,11 +84,11 @@ public final class WorldTimeListener {
         // Assigning world time checker task.
         synchronized (WorldTimeListener.class) {
             if (timeCheckerTask != null) {
-                if (!timeCheckerTask.isCancelled()) timeCheckerTask.cancel();
+                if (!timeCheckerTask.done()) timeCheckerTask.cancel();
                 timeCheckerTask = null;
             }
 
-            timeCheckerTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            timeCheckerTask = taskFactory().global().repeating(0, 1, task -> {
                 for (Map.Entry<TimeTrigger, PlayableRichSound> entry : timeTriggers.entrySet()) {
                     TimeTrigger trigger = entry.getKey();
 
@@ -97,7 +96,7 @@ public final class WorldTimeListener {
                         entry.getValue().play(trigger.world().getSpawnLocation());
                     }
                 }
-            }, 0, 1);
+            });
         }
     }
 

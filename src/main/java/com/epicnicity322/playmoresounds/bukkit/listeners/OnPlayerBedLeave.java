@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,7 +18,7 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import com.epicnicity322.playmoresounds.bukkit.sound.PlayableRichSound;
 import com.epicnicity322.playmoresounds.core.config.Configurations;
 import org.bukkit.Bukkit;
@@ -31,7 +31,7 @@ public final class OnPlayerBedLeave extends PMSListener {
     private PlayableRichSound bedLeave;
     private PlayableRichSound wakeUp;
 
-    public OnPlayerBedLeave(@NotNull PlayMoreSounds plugin) {
+    public OnPlayerBedLeave(@NotNull PlayMoreSoundsPlugin plugin) {
         super(plugin);
     }
 
@@ -42,7 +42,7 @@ public final class OnPlayerBedLeave extends PMSListener {
 
     @Override
     public void load() {
-        var sounds = Configurations.SOUNDS.getConfigurationHolder().getConfiguration();
+        var sounds = Configurations.SOUNDS.config();
         bedLeave = getRichSound(sounds.getConfigurationSection("Bed Leave"));
         wakeUp = getRichSound(sounds.getConfigurationSection("Wake Up"));
 

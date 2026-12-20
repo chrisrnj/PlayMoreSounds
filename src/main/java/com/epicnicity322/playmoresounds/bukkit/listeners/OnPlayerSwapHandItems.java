@@ -18,7 +18,7 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
@@ -27,7 +27,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Objects;
 
 public final class OnPlayerSwapHandItems extends PMSListener {
-    public OnPlayerSwapHandItems(@NotNull PlayMoreSounds plugin) {
+    public OnPlayerSwapHandItems(@NotNull PlayMoreSoundsPlugin plugin) {
         super(plugin);
     }
 

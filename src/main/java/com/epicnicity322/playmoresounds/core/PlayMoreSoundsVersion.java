@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,17 +18,19 @@
 
 package com.epicnicity322.playmoresounds.core;
 
-import com.epicnicity322.epicpluginlib.core.tools.Version;
+import org.apache.maven.artifact.versioning.ComparableVersion;
 import org.jetbrains.annotations.NotNull;
 
 public final class PlayMoreSoundsVersion {
-    public static final @NotNull String version = "5.0";
-    private static final @NotNull Version versionVersion = new Version(version);
-
     /**
-     * @return The current version of PlayMoreSounds.
+     * The current version string of PlayMoreSounds.
      */
-    public static @NotNull Version getVersion() {
-        return versionVersion;
+    public static final @NotNull String VERSION_STRING = "5.0";
+    /**
+     * The current version of PlayMoreSounds.
+     */
+    public static final @NotNull ComparableVersion VERSION = new ComparableVersion(VERSION_STRING);
+
+    private PlayMoreSoundsVersion() {
     }
 }

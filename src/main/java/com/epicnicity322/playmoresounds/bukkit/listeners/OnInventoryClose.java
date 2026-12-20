@@ -18,14 +18,14 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.jetbrains.annotations.NotNull;
 
 public final class OnInventoryClose extends PMSListener {
-    public OnInventoryClose(@NotNull PlayMoreSounds plugin) {
+    public OnInventoryClose(@NotNull PlayMoreSoundsPlugin plugin) {
         super(plugin);
     }
 

@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,6 +18,7 @@
 
 package com.epicnicity322.playmoresounds.bukkit.sound;
 
+import com.epicnicity322.epicpluginlib.core.scheduler.Scheduled;
 import com.epicnicity322.playmoresounds.core.sound.SoundOptions;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -57,14 +58,14 @@ public interface Delayable extends Playable {
     }
 
     record ChildPlayResult(@NotNull Collection<Player> listeners,
-                           @Nullable BukkitTask delayedTask) implements PlayResult<ChildPlayResult> {
+                           @Nullable Scheduled delayedTask) implements PlayResult<ChildPlayResult> {
         public @NotNull ChildPlayResult get() {
             return this;
         }
     }
 
     record RichPlayResult(@NotNull Collection<Player> listeners,
-                          @Nullable List<BukkitTask> delayedTasks) implements PlayResult<RichPlayResult> {
+                          @Nullable List<Scheduled> delayedTasks) implements PlayResult<RichPlayResult> {
         public @NotNull RichPlayResult get() {
             return this;
         }

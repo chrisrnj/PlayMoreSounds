@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,8 +18,9 @@
 
 package com.epicnicity322.playmoresounds.core.addons;
 
-import com.epicnicity322.playmoresounds.core.PlayMoreSoundsCore;
+import com.epicnicity322.playmoresounds.core.PlayMoreSounds;
 import com.epicnicity322.playmoresounds.core.addons.exceptions.InvalidAddonException;
+import com.epicnicity322.playmoresounds.core.util.PMSHelper;
 import org.jetbrains.annotations.NotNull;
 
 import java.lang.reflect.InvocationTargetException;
@@ -36,7 +37,7 @@ public final class AddonClassLoader extends URLClassLoader {
     final PMSAddon addon;
 
     AddonClassLoader(@NotNull Path jar, @NotNull AddonDescription description) throws InvalidAddonException, MalformedURLException, IllegalAccessException, InstantiationException, NoSuchMethodException, InvocationTargetException {
-        super(new URL[]{jar.toUri().toURL()}, PlayMoreSoundsCore.class.getClassLoader());
+        super(new URL[]{jar.toUri().toURL()}, PlayMoreSounds.class.getClassLoader());
 
         this.jar = jar;
         this.description = description;
@@ -110,7 +111,7 @@ public final class AddonClassLoader extends URLClassLoader {
         }
 
         if (clazz == null) {
-            throw new ClassNotFoundException(description.getName() + " is missing the class " + name + " (Probably from a not specified dependency). Please contact the author(s): " + description.getAuthors());
+            throw new ClassNotFoundException(description.getName() + " is missing the class " + name + " (Probably from a not specified dependency). Please contact the author" + PMSHelper.correctNounNumber("", "(s)", description.getAuthors().size()) + ": " + description.getAuthors());
         } else {
             cacheClasses.put(name, clazz);
             return clazz;

@@ -18,13 +18,13 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.player.PlayerLevelChangeEvent;
 import org.jetbrains.annotations.NotNull;
 
 public final class OnPlayerLevelChange extends PMSListener {
-    public OnPlayerLevelChange(@NotNull PlayMoreSounds plugin) {
+    public OnPlayerLevelChange(@NotNull PlayMoreSoundsPlugin plugin) {
         super(plugin);
     }
 

@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -19,231 +19,280 @@
 package com.epicnicity322.playmoresounds.bukkit.util;
 
 import com.epicnicity322.epicpluginlib.core.EpicPluginLib;
-import com.epicnicity322.epicpluginlib.core.tools.Downloader;
-import com.epicnicity322.epicpluginlib.core.tools.SpigotUpdateChecker;
-import com.epicnicity322.epicpluginlib.core.tools.Version;
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.epicpluginlib.core.networking.DownloadResult;
+import com.epicnicity322.epicpluginlib.core.networking.Downloader;
+import com.epicnicity322.epicpluginlib.core.scheduler.Scheduled;
+import com.epicnicity322.epicpluginlib.core.updater.GitHubUpdateChecker;
+import com.epicnicity322.epicpluginlib.core.util.PathLocker;
+import com.epicnicity322.epicpluginlib.core.util.PathUtils;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import com.epicnicity322.playmoresounds.bukkit.command.subcommands.ConfirmSubCommand;
-import com.epicnicity322.playmoresounds.core.PlayMoreSoundsCore;
 import com.epicnicity322.playmoresounds.core.PlayMoreSoundsVersion;
 import com.epicnicity322.playmoresounds.core.config.Configurations;
-import com.epicnicity322.yamlhandler.YamlConfigurationLoader;
+import com.epicnicity322.yamlhandler.loaders.YamlConfigurationLoader;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.apache.maven.artifact.versioning.ComparableVersion;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
-import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
-import java.io.File;
-import java.io.FileOutputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStreamReader;
-import java.net.MalformedURLException;
-import java.net.URL;
+import java.io.OutputStream;
+import java.lang.ref.WeakReference;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.jar.JarFile;
 
+import static com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin.lang;
+import static com.epicnicity322.playmoresounds.core.PlayMoreSounds.*;
+
 public final class UpdateManager {
-    private static final @NotNull AtomicBoolean updateAvailable = new AtomicBoolean(false);
-    private static final @NotNull UUID deleteConfirmationUniqueId = UUID.randomUUID();
-    private static @Nullable Version latestVersion;
-    private static URL spigetURL;
-    private static @Nullable BukkitTask availableNotifierTask;
-    private static @Nullable BukkitTask updateCheckerTask;
-    private static final @NotNull Runnable updateChecker = () -> {
-        if (updateAvailable.get()) {
-            if (updateCheckerTask != null) {
-                updateCheckerTask.cancel();
-            }
-        } else {
-            check(Configurations.CONFIG.getConfigurationHolder().getConfiguration().getBoolean("Updater.Log").orElse(true) ? Bukkit.getConsoleSender() : null);
-        }
-    };
+    private static final @NotNull AtomicReference<Scheduled> UPDATE_CHECKER = new AtomicReference<>();
+    private static final @NotNull AtomicBoolean DID_FIRST_CHECK = new AtomicBoolean();
+    private static final @NotNull UUID DELETE_CONFIRMATION_UNIQUE_ID = UUID.randomUUID();
+    private static final @NotNull YamlConfigurationLoader YAML_LOADER = new YamlConfigurationLoader();
+    private static final @NotNull ComparableVersion UNIVERSALLY_COMPATIBLE_API_VERSION = new ComparableVersion("1.13");
+    private static final @NotNull String PLATFORM = EpicPluginLib.Platform.current().name().toLowerCase(Locale.ROOT);
+    private static final @NotNull URL LATEST_RELEASE;
+    private static volatile @Nullable ComparableVersion updateAvailable;
+    private static volatile boolean downloaded = false;
 
     static {
         try {
-            spigetURL = new URL("https://api.spiget.org/v2/resources/37429/download");
-        } catch (MalformedURLException willNeverHappen) {
-            willNeverHappen.printStackTrace();
+            LATEST_RELEASE = URI.create("https://api.github.com/repos/chrisrnj/PlayMoreSounds/releases/latest").toURL();
+        } catch (MalformedURLException e) {
+            throw new RuntimeException(e);
         }
     }
 
     private UpdateManager() {
     }
 
-    /**
-     * @return If an update is available by last time it was checked.
-     */
-    public static boolean isUpdateAvailable() {
-        return updateAvailable.get();
-    }
+    public static void loadUpdater() {
+        var config = Configurations.CONFIG.config();
+        var period = config.getNumber("Updater.Period").orElse(144000L).longValue();
+        Scheduled previous;
 
-    public static synchronized @Nullable Version getLatestVersion() {
-        return latestVersion;
-    }
-
-    private static synchronized void setLatestVersion(@NotNull Version latestVersion) {
-        UpdateManager.latestVersion = latestVersion;
-    }
-
-    public static void loadUpdater(@NotNull PlayMoreSounds instance) {
-        var config = Configurations.CONFIG.getConfigurationHolder().getConfiguration();
-
-        if (config.getBoolean("Updater.Enabled").orElse(true)) {
-            long ticks = config.getNumber("Updater.Period").orElse(144000).longValue();
-
-            if (updateCheckerTask != null) {
-                updateCheckerTask.cancel();
-            }
-
-            updateCheckerTask = Bukkit.getScheduler().runTaskTimerAsynchronously(instance, updateChecker, ticks, ticks);
+        if (period >= 1200 && config.getBoolean("Updater.Enabled").orElse(true)) {
+            Consumer<Scheduled> updateCheckerTask = task -> {
+                if (downloaded) {
+                    task.cancel();
+                    return;
+                }
+                check(null);
+            };
+            previous = UPDATE_CHECKER.getAndSet(taskFactory().global().repeating(0, period, updateCheckerTask));
         } else {
-            if (updateCheckerTask != null) {
-                updateCheckerTask.cancel();
-            }
-            if (availableNotifierTask != null) {
-                availableNotifierTask.cancel();
-            }
-        }
-    }
-
-    private static synchronized @Nullable BukkitTask getAvailableNotifierTask() {
-        return availableNotifierTask;
-    }
-
-    private static synchronized void setAvailableNotifierTask(@Nullable BukkitTask availableNotifierTask) {
-        UpdateManager.availableNotifierTask = availableNotifierTask;
-    }
-
-    public static void check(@Nullable CommandSender logReceiver) {
-        var lang = PlayMoreSounds.getLanguage();
-        boolean log = logReceiver != null;
-
-        if (updateAvailable.get()) {
-            if (log) {
-                lang.send(logReceiver, lang.get("Update.Available").replace("<version>", getLatestVersion().getVersion()).replace("<label>", "pms"));
-            }
-            return;
+            previous = UPDATE_CHECKER.getAndSet(null);
         }
 
-        if (log) {
-            lang.send(logReceiver, lang.get("Update.Check"));
+        if (previous != null) previous.cancel();
+    }
+
+    public static @NotNull CompletableFuture<ComparableVersion> check(@Nullable CommandSender receiver) {
+        if (updateAvailable != null) {
+            log(receiver, "Update.Available", Objects.toString(updateAvailable));
+            return CompletableFuture.completedFuture(updateAvailable);
         }
 
-        SpigotUpdateChecker updateChecker = new SpigotUpdateChecker(37429, PlayMoreSoundsVersion.getVersion());
+        boolean log = !DID_FIRST_CHECK.getAndSet(true) || receiver != null || Configurations.CONFIG.config().getBoolean("Updater.Log").orElse(false);
 
-        updateChecker.check((available, latest) -> {
+        if (log) log(receiver, "Update.Check");
+
+        GitHubUpdateChecker updater = new GitHubUpdateChecker("chrisrnj/PlayMoreSounds", PlayMoreSoundsVersion.VERSION, taskFactory().async());
+        CompletableFuture<ComparableVersion> future = new CompletableFuture<>();
+
+        updater.check((available, version) -> {
             if (available) {
-                updateAvailable.set(true);
-                setLatestVersion(latest);
-
-                if (log) {
-                    lang.send(logReceiver, lang.get("Update.Available").replace("<version>", UpdateManager.latestVersion.getVersion()).replace("<label>", "pms"));
-                }
-
-                if (getAvailableNotifierTask() == null && PlayMoreSounds.getInstance() != null) {
-                    setAvailableNotifierTask(Bukkit.getScheduler().runTaskTimerAsynchronously(PlayMoreSounds.getInstance(),
-                            () -> PlayMoreSounds.getConsoleLogger().log("&2An update is available for PlayMoreSounds. Download it using &f/pms update download&2."), log ? 36000 : 0, 36000));
-                }
+                updateAvailable = version;
+                log(receiver, "Update.Available", version.toString());
+                future.complete(version);
+            } else {
+                if (log) log(receiver, "Update.Not Available");
+                future.complete(null);
+            }
+        }, error -> {
+            if (error.status() == Downloader.HttpStatus.OFFLINE) {
+                if (log) log(receiver, "Update.Error.Offline");
+            } else if (error.status() == Downloader.HttpStatus.TIMEOUT) {
+                if (log) log(receiver, "Update.Error.Timeout");
             } else {
                 if (log) {
-                    lang.send(logReceiver, lang.get("Update.Not Available"));
-                }
-            }
-        }, (error, exception) -> {
-            if (log) {
-                switch (error) {
-                    case OFFLINE -> lang.send(logReceiver, lang.get("Update.Error.Offline"));
-                    case TIMEOUT -> lang.send(logReceiver, lang.get("Update.Error.Timeout"));
-                    case UNEXPECTED_ERROR -> lang.send(logReceiver, lang.get("Update.Error.Default"));
+                    log(receiver, "Update.Error.Default");
+
+                    Throwable exception = error.exception();
+                    if (exception != null) errorHandler().handle(exception, "Update Check Exception:");
                 }
             }
 
-            if (error == Downloader.Result.UNEXPECTED_ERROR) {
-                PlayMoreSoundsCore.getErrorHandler().report(exception, "Update Check Exception:");
+            future.complete(null);
+        });
+
+        return future;
+    }
+
+    private static void log(@Nullable CommandSender receiver, @NotNull String key, @Nullable Object @Nullable ... vars) {
+        if (receiver != null) lang().sendKey(receiver, key, vars);
+        if (receiver != Bukkit.getConsoleSender()) logger().log(lang().getWithVars(key, vars));
+    }
+
+    public static @Nullable ComparableVersion updateAvailable() {
+        return updateAvailable;
+    }
+
+    public static void downloadLatest(@NotNull CommandSender receiver, boolean force) {
+        taskFactory().async().delayed(0, _ -> {
+            log(receiver, force ? "Update.Download.Downloading.Forcefully" : "Update.Download.Checking");
+
+            Release latest;
+            try {
+                latest = findLatestRelease();
+            } catch (SocketTimeoutException e) {
+                log(receiver, "Update.Error.Timeout");
+                return;
+            } catch (UnknownHostException e) {
+                log(receiver, "Update.Error.Offline");
+                return;
+            } catch (Throwable t) {
+                log(receiver, "Update.Error.Default");
+                errorHandler().handle(t, "Unexpected Error on Update Downloader Find Latest Release:");
+                return;
+            }
+
+            int tagCompared = latest.tag.compareTo(PlayMoreSoundsVersion.VERSION);
+
+            if (!force && tagCompared < 0) {
+                log(receiver, "Update.Not Available");
+                return;
+            }
+
+            if (latest.downloadURL == null) {
+                log(receiver, "Update.Download.Error.Jar Not Found");
+                return;
+            }
+
+            ComparableVersion serverVersion = EpicPluginLib.Platform.version();
+            ComparableVersion updateApiVersion;
+            Path destination = Bukkit.getUpdateFolderFile().toPath().resolve(PlayMoreSoundsPlugin.jarFile().getFileName());
+
+            try (PathLocker.LockToken _ = PathLocker.lock(destination)) {
+                if (Files.exists(destination)) {
+                    log(receiver, "Update.Download.Deleted Downloaded");
+                    try {
+                        if (!Files.isRegularFile(destination)) PathUtils.deleteAll(destination);
+                    } catch (IOException e) {
+                        log(receiver, "Update.Error.Default");
+                        errorHandler().handle(e, "Previous Download Was Actually A Folder Tried To Delete Exception:");
+                        return;
+                    }
+                }
+
+                log(receiver, "Update.Download.Downloading.Default", latest.tag);
+
+                try (OutputStream out = Files.newOutputStream(destination)) {
+                    DownloadResult result = new Downloader(latest.downloadURL, out).call();
+
+                    if (result.exception() != null) throw result.exception();
+                } catch (Throwable t) {
+                    log(receiver, "Update.Error.Default");
+                    errorHandler().handle(t, "Download Update Exception:");
+                    return;
+                }
+
+                updateApiVersion = readApiVersion(destination, serverVersion);
+            }
+
+            if (tagCompared < 0) {
+                log(receiver, "Update.Download.Error.Not Latest", latest.tag, PlayMoreSoundsVersion.VERSION_STRING);
+                addDeleteConfirmation(receiver, "Not Latest", destination);
+                return;
+            }
+
+            if (updateApiVersion.compareTo(serverVersion) > 0) {
+                log(receiver, "Update.Download.Error.Not Supported", Bukkit.getName(), updateApiVersion, serverVersion);
+                addDeleteConfirmation(receiver, "Not Supported", destination);
+            } else log(receiver, "Update.Download.Success", latest.tag);
+
+            if (tagCompared > 0) {
+                downloaded = true;
+                Scheduled updateCheckerTask = UPDATE_CHECKER.get();
+                if (updateCheckerTask != null) updateCheckerTask.cancel();
             }
         });
     }
 
-    /**
-     * Downloads the latest version of PlayMoreSounds through api.spiget.org on the main thread.
-     *
-     * @param sender   The sender to send error messages.
-     * @param instance PlayMoreSounds main instance.
-     * @return If the download had no issues.
-     */
-    public static @Nullable String downloadLatest(@NotNull CommandSender sender, @NotNull PlayMoreSounds instance) {
-        var lang = PlayMoreSounds.getLanguage();
-        var update = new File(Bukkit.getUpdateFolderFile(), instance.getFile().getName());
+    private static @NotNull ComparableVersion readApiVersion(@NotNull Path destination, @NotNull ComparableVersion serverVersion) {
+        try (var jarFile = new JarFile(destination.toFile())) {
+            var entry = jarFile.getJarEntry("plugin.yml");
+            if (entry == null) return serverVersion;
 
-        try {
-            Bukkit.getUpdateFolderFile().mkdirs();
+            try (var pluginYml = new InputStreamReader(jarFile.getInputStream(entry), StandardCharsets.UTF_8)) {
+                ComparableVersion apiVersion = YAML_LOADER.load(pluginYml).getString("api-version").map(ComparableVersion::new).orElse(serverVersion);
 
-            if (update.delete()) {
-                lang.send(sender, lang.get("Update.Download.Deleted Downloaded"));
+                return apiVersion.equals(UNIVERSALLY_COMPATIBLE_API_VERSION) ? serverVersion : apiVersion;
             }
-
-            update.createNewFile();
-        } catch (Exception e) {
-            lang.send(sender, lang.get("Update.Error.Default"));
-            PlayMoreSoundsCore.getErrorHandler().report(e, "Update File Creation Unknown Error:");
-            return null;
+        } catch (Exception ignored) {
+            return serverVersion;
         }
+    }
 
-        try (FileOutputStream download = new FileOutputStream(update)) {
-            Downloader downloader = new Downloader(spigetURL, download);
-            downloader.run();
+    private static void addDeleteConfirmation(@NonNull CommandSender receiver, String key, Path destination) {
+        var receiverReference = new WeakReference<>(receiver);
 
-            if (downloader.getResult() != Downloader.Result.SUCCESS) {
-                switch (downloader.getResult()) {
-                    case OFFLINE -> lang.send(sender, lang.get("Update.Error.Offline"));
-                    case TIMEOUT -> lang.send(sender, lang.get("Update.Error.Timeout"));
-                    case UNEXPECTED_ERROR -> {
-                        lang.send(sender, lang.get("Update.Error.Default"));
-                        PlayMoreSoundsCore.getErrorHandler().report(downloader.getException(), "Unexpected Error Update Download:");
-                    }
+        ConfirmSubCommand.addPendingConfirmation(receiver, new UniqueRunnable(DELETE_CONFIRMATION_UNIQUE_ID) {
+            @Override
+            public void run() {
+                log(receiverReference.get(), "Update.Download.Confirmation." + key + ".Deleted");
+                try (PathLocker.LockToken _ = PathLocker.lock(destination)) {
+                    Files.deleteIfExists(destination);
+                } catch (IOException e) {
+                    log(receiverReference.get(), "Update.Error.Default");
                 }
-                return null;
+            }
+        }, lang().get("Update.Download.Confirmation." + key + ".Description"));
+    }
+
+    private static @NotNull Release findLatestRelease() throws Throwable {
+        try (var baos = new ByteArrayOutputStream()) {
+            DownloadResult result = new Downloader(LATEST_RELEASE, baos).call();
+
+            if (result.exception() != null) throw result.exception();
+
+            JsonObject release = JsonParser.parseString(baos.toString(StandardCharsets.UTF_8)).getAsJsonObject();
+            ComparableVersion tag = new ComparableVersion(release.get("tag_name").getAsString());
+            JsonArray assets = release.getAsJsonArray("assets");
+            URL latestDownloadURL = null;
+
+            for (JsonElement element : assets) {
+                JsonObject asset = element.getAsJsonObject();
+                String file = asset.get("name").getAsString().toLowerCase(Locale.ROOT);
+
+                if (file.endsWith(".jar")) {
+                    latestDownloadURL = URI.create(asset.get("browser_download_url").getAsString()).toURL();
+                    if (file.endsWith(PLATFORM + ".jar")) break;
+                }
             }
 
-            var jarFile = new JarFile(update);
-            var description = new YamlConfigurationLoader().load(new InputStreamReader(jarFile.getInputStream(jarFile.getJarEntry("plugin.yml"))));
-            var bukkitVersion = EpicPluginLib.Platform.getVersion();
-            String fixedapiversion = description.getString("api-version").orElse(bukkitVersion.getVersion());
-
-            if (fixedapiversion.equals("1.13")) fixedapiversion = bukkitVersion.getVersion();
-
-            if (new Version(fixedapiversion).compareTo(bukkitVersion) > 0) {
-                lang.send(sender, lang.get("Update.Download.Error.Not Supported").replace("<apiversion>", fixedapiversion).replace("<current>", bukkitVersion.getVersion()));
-                ConfirmSubCommand.addPendingConfirmation(sender, new UniqueRunnable(deleteConfirmationUniqueId) {
-                    @Override
-                    public void run() {
-                        lang.send(sender, lang.get("Update.Download.Confirmation.Not Supported.Deleted"));
-                        update.delete();
-                    }
-                }, lang.get("Update.Download.Confirmation.Not Supported.Description"));
-                return null;
-            }
-
-            String downloadedVersion = description.getString("version").orElse(PlayMoreSoundsVersion.version);
-
-            if (new Version(downloadedVersion).compareTo(PlayMoreSoundsVersion.getVersion()) < 0) {
-                lang.send(sender, lang.get("Update.Download.Error.Not Latest").replace("<downloaded>", downloadedVersion).replace("<current>", PlayMoreSoundsVersion.version));
-                ConfirmSubCommand.addPendingConfirmation(sender, new UniqueRunnable(deleteConfirmationUniqueId) {
-                    @Override
-                    public void run() {
-                        lang.send(sender, lang.get("Update.Download.Confirmation.Not Latest.Deleted"));
-                        update.delete();
-                    }
-                }, lang.get("Update.Download.Confirmation.Not Latest.Description"));
-                return null;
-            }
-
-            return downloadedVersion;
-        } catch (Exception e) {
-            lang.send(sender, lang.get("Update.Error.Default"));
-            PlayMoreSoundsCore.getErrorHandler().report(e, "Download Update Exception:");
-            return null;
+            return new Release(tag, latestDownloadURL);
         }
+    }
+
+    private record Release(@NotNull ComparableVersion tag, @Nullable URL downloadURL) {
     }
 }

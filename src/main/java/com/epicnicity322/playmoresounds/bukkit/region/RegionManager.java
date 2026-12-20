@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -19,8 +19,9 @@
 package com.epicnicity322.playmoresounds.bukkit.region;
 
 import com.epicnicity322.epicpluginlib.core.logger.ConsoleLogger;
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
-import com.epicnicity322.playmoresounds.core.PlayMoreSoundsCore;
+import com.epicnicity322.epicpluginlib.core.logger.ErrorReport;
+import com.epicnicity322.epicpluginlib.core.scheduler.Scheduled;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import com.epicnicity322.playmoresounds.core.config.Configurations;
 import com.epicnicity322.yamlhandler.Configuration;
 import com.epicnicity322.yamlhandler.ConfigurationSection;
@@ -31,7 +32,6 @@ import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.scheduler.BukkitRunnable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -40,8 +40,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
+import static com.epicnicity322.playmoresounds.core.PlayMoreSounds.*;
 
 @SuppressWarnings("deprecation")
 public final class RegionManager {
@@ -53,38 +56,36 @@ public final class RegionManager {
      * Region IDs present in this set will be deleted on {@link #saveAndUpdate()}.
      */
     static final @NotNull Set<String> regionsToRemove = ConcurrentHashMap.newKeySet();
-    private static final @NotNull Path regionsFolder = PlayMoreSoundsCore.getFolder().resolve("Data").resolve("Regions");
+    private static final @NotNull Path regionsFolder = Configurations.DATA_FOLDER.resolve("Data", "Regions");
     private static final @NotNull HashSet<SoundRegion> regions = new HashSet<>();
     private static final @NotNull Set<SoundRegion> unmodifiableRegions = Collections.unmodifiableSet(regions);
-    private static final @NotNull Runnable wandUpdater;
+    private static final @NotNull Runnable wandUpdater = () -> {
+        var config = Configurations.CONFIG.config();
+
+        String materialName = config.getString("Sound Regions.Wand.Material").orElse("FEATHER");
+        var material = Material.getMaterial(materialName);
+
+        if (material == null || material.isAir() || !material.isItem()) {
+            logger().log("&cRegion wand has an invalid material: " + material + ". Using default FEATHER.");
+            material = Material.FEATHER;
+        }
+
+        var item = new ItemStack(material);
+        var meta = item.getItemMeta();
+
+        meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', config.getString("Sound Regions.Wand.Name").orElse("&6&l&nRegion Selection Tool")));
+
+        if (config.getBoolean("Sound Regions.Wand.Glowing").orElse(false))
+            meta.addEnchant(Enchantment.LURE, 1, true);
+
+        meta.addItemFlags(ItemFlag.values());
+        item.setItemMeta(meta);
+        wand = item;
+    };
     private static ItemStack wand;
-    private static @Nullable BukkitRunnable autoSaver;
+    private static @Nullable Consumer<Scheduled> autoSaver;
 
     static {
-        wandUpdater = () -> {
-            var config = Configurations.CONFIG.getConfigurationHolder().getConfiguration();
-
-            String materialName = config.getString("Sound Regions.Wand.Material").orElse("FEATHER");
-            var material = Material.getMaterial(materialName);
-
-            if (material == null || material.isAir() || !material.isItem()) {
-                PlayMoreSounds.getConsoleLogger().log("&cRegion wand has an invalid material: " + material + ". Using default FEATHER.");
-                material = Material.FEATHER;
-            }
-
-            var item = new ItemStack(material);
-            var meta = item.getItemMeta();
-
-            meta.setDisplayName(ChatColor.translateAlternateColorCodes('&',
-                    config.getString("Sound Regions.Wand.Name").orElse("&6&l&nRegion Selection Tool")));
-
-            if (config.getBoolean("Sound Regions.Wand.Glowing").orElse(false))
-                meta.addEnchant(Enchantment.DURABILITY, 1, false);
-
-            meta.addItemFlags(ItemFlag.values());
-            item.setItemMeta(meta);
-            wand = item;
-        };
         wandUpdater.run();
 
     }
@@ -94,7 +95,7 @@ public final class RegionManager {
 
     /**
      * Gets all regions saved in PlayMoreSounds' data folder based on the last time PlayMoreSounds was enabled or reloaded
-     * by {@link PlayMoreSounds#reload()}.
+     * by {@link PlayMoreSoundsPlugin#reload()}.
      *
      * @return An unmodifiable set of PlayMoreSounds' regions.
      */
@@ -123,7 +124,7 @@ public final class RegionManager {
     }
 
     /**
-     * Gets region selection tool based on the configuration keys from when the configuration was last loaded by {@link PlayMoreSounds#reload()}.
+     * Gets region selection tool based on the configuration keys from when the configuration was last loaded by {@link PlayMoreSoundsPlugin#reload()}.
      *
      * @return An immutable {@link ItemStack} of the region selection tool.
      */
@@ -164,38 +165,40 @@ public final class RegionManager {
      * Then, it updates {@link #getRegions()} set with new {@link SoundRegion} instances based on the saved region files.
      */
     public static void saveAndUpdate() {
-        var logger = PlayMoreSounds.getConsoleLogger();
-
+        ErrorReport report = errorHandler();
         // Deleting regions scheduled to be removed.
         for (String id : regionsToRemove) {
             try {
                 Files.deleteIfExists(regionsFolder.resolve(id + ".yml"));
             } catch (Exception e) {
-                logger.log("Something went wrong while deleting region '" + id + "'.", ConsoleLogger.Level.ERROR);
-                e.printStackTrace();
+                logger().log("Something went wrong while deleting region '" + id + "'.", ConsoleLogger.Level.ERROR);
+                report = report.handle(e, "Delete " + id + ".yml error:");
             }
         }
         regionsToRemove.clear();
 
         // Saving scheduled regions, and removing remaining regions in order to update them.
-        regions.removeIf(region -> {
+        var removeRegions = new HashSet<SoundRegion>();
+        report = errorHandler();
+        for (SoundRegion region : regions) {
             String id = region.getId().toString();
 
             if (regionsToSave.contains(id)) {
                 try {
                     save(region);
-                    return false;
                 } catch (Exception e) {
-                    logger.log("Something went wrong while saving region '" + id + "'.", ConsoleLogger.Level.ERROR);
-                    e.printStackTrace();
+                    logger().log("Something went wrong while saving region '" + id + "'.", ConsoleLogger.Level.ERROR);
+                    report = report.handle(e, "Save region " + id + " error:");
                     // Removing so it can attempt to load from last save, on the code below.
                     regionsToSave.remove(id);
-                    return true;
+                    removeRegions.add(region);
                 }
             } else {
-                return true;
+                removeRegions.add(region);
             }
-        });
+        }
+
+        regions.removeAll(removeRegions);
 
         // Updating instances of regions that weren't just saved. Regions files may change, for example: console might
         //want to edit region sounds. So, all instances of regions must be updated in case the files changed.
@@ -214,14 +217,14 @@ public final class RegionManager {
                         region.autoSave = true;
                         regions.add(region);
                     } catch (Exception e) {
-                        logger.log("Error while reading region file \"" + name + "\": " + e.getMessage(), ConsoleLogger.Level.WARN);
-                        logger.log("This region could not be loaded.", ConsoleLogger.Level.WARN);
-                        PlayMoreSoundsCore.getErrorHandler().report(e, "File: " + name + "\nRegion instantiate from file exception:");
+                        logger().log("Error while reading region file \"" + name + "\": " + e.getMessage(), ConsoleLogger.Level.WARN);
+                        logger().log("This region could not be loaded.", ConsoleLogger.Level.WARN);
+                        errorHandler().report(e, "File: " + name + "\nRegion instantiate from file exception:");
                     }
                 });
             } catch (Exception e) {
-                PlayMoreSounds.getConsoleLogger().log("Unable to read regions in Data/Regions folder.", ConsoleLogger.Level.ERROR);
-                PlayMoreSoundsCore.getErrorHandler().report(e, "Region Read Exception:");
+                logger().log("Unable to read regions in Data/Regions folder.", ConsoleLogger.Level.ERROR);
+                errorHandler().report(e, "Region Read Exception:");
             }
         }
 
@@ -235,13 +238,11 @@ public final class RegionManager {
         data.set("Name", region.getName());
         data.set("World", region.getMaxDiagonal().getWorld().getUID().toString());
 
-        if (region.getCreator() != null)
-            data.set("Creator", region.getCreator().toString());
+        if (region.getCreator() != null) data.set("Creator", region.getCreator().toString());
 
         data.set("Creation Date", region.getCreationDate().toString());
 
-        if (region.getDescription() != null)
-            data.set("Description", region.getDescription());
+        if (region.getDescription() != null) data.set("Description", region.getDescription());
 
         Location maxDiagonal = region.getMaxDiagonal();
         Location minDiagonal = region.getMinDiagonal();
@@ -271,27 +272,20 @@ public final class RegionManager {
         if (autoSaver != null) return;
         if (regionsToSave.isEmpty() && regionsToRemove.isEmpty()) return;
 
-        PlayMoreSounds plugin = PlayMoreSounds.getInstance();
-
-        if (plugin == null) return;
-
-        autoSaver = new BukkitRunnable() {
-            @Override
-            public void run() {
-                try {
-                    if (regionsToSave.isEmpty() && regionsToRemove.isEmpty()) {
-                        cancel();
-                        return;
-                    }
-                    PlayMoreSounds.getConsoleLogger().log("Saving region changes.");
-                    saveAndUpdate();
-                } finally {
-                    synchronized (RegionManager.class) {
-                        autoSaver = null;
-                    }
+        autoSaver = task -> {
+            try {
+                if (regionsToSave.isEmpty() && regionsToRemove.isEmpty()) {
+                    task.cancel();
+                    return;
+                }
+                logger().log("Saving region changes.");
+                saveAndUpdate();
+            } finally {
+                synchronized (RegionManager.class) {
+                    autoSaver = null;
                 }
             }
         };
-        autoSaver.runTaskLaterAsynchronously(plugin, 12000);
+        taskFactory().async().delayed(12000, autoSaver);
     }
 }

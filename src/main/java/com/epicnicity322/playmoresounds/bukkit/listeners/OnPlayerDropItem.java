@@ -18,14 +18,14 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.jetbrains.annotations.NotNull;
 
 public final class OnPlayerDropItem extends PMSListener {
-    public OnPlayerDropItem(@NotNull PlayMoreSounds plugin) {
+    public OnPlayerDropItem(@NotNull PlayMoreSoundsPlugin plugin) {
         super(plugin);
     }
 

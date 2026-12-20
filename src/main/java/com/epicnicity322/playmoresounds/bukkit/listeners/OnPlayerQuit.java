@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,7 +18,6 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
 import com.epicnicity322.playmoresounds.bukkit.region.RegionManager;
 import com.epicnicity322.playmoresounds.bukkit.region.SoundRegion;
 import com.epicnicity322.playmoresounds.bukkit.region.events.RegionLeaveEvent;
@@ -33,15 +32,9 @@ import org.jetbrains.annotations.Nullable;
 public final class OnPlayerQuit implements Listener {
     private static @Nullable PlayableRichSound leaveServer;
 
-    static {
-        Runnable soundUpdater = () -> {
-            var sounds = Configurations.SOUNDS.getConfigurationHolder().getConfiguration();
-            leaveServer = PMSListener.getRichSound(sounds.getConfigurationSection("Leave Server"));
-        };
-
-        PlayMoreSounds.onInstance(soundUpdater);
-        PlayMoreSounds.onEnable(soundUpdater); // Make sure to load once all configurations have been reloaded.
-        PlayMoreSounds.onReload(soundUpdater);
+    public static void load() {
+        var sounds = Configurations.SOUNDS.config();
+        leaveServer = PMSListener.getRichSound(sounds.getConfigurationSection("Leave Server"));
     }
 
     @EventHandler

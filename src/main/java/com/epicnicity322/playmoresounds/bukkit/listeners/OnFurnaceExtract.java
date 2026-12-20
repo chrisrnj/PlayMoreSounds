@@ -18,13 +18,13 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.inventory.FurnaceExtractEvent;
 import org.jetbrains.annotations.NotNull;
 
 public final class OnFurnaceExtract extends PMSListener {
-    public OnFurnaceExtract(@NotNull PlayMoreSounds plugin) {
+    public OnFurnaceExtract(@NotNull PlayMoreSoundsPlugin plugin) {
         super(plugin);
     }
 

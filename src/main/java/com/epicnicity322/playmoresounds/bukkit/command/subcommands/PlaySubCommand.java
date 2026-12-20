@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,7 +21,6 @@ package com.epicnicity322.playmoresounds.bukkit.command.subcommands;
 import com.epicnicity322.epicpluginlib.bukkit.command.Command;
 import com.epicnicity322.epicpluginlib.bukkit.command.CommandRunnable;
 import com.epicnicity322.epicpluginlib.bukkit.command.TabCompleteRunnable;
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
 import com.epicnicity322.playmoresounds.bukkit.command.CommandUtils;
 import com.epicnicity322.playmoresounds.bukkit.sound.PlayableSound;
 import com.epicnicity322.playmoresounds.core.sound.SoundCategory;
@@ -37,10 +36,12 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Optional;
 
+import static com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin.lang;
+
 public final class PlaySubCommand extends Command implements Helpable {
     @Override
     public @NotNull CommandRunnable onHelp() {
-        return (label, sender, args) -> PlayMoreSounds.getLanguage().send(sender, false, PlayMoreSounds.getLanguage().get("Help.Play").replace("<label>", label));
+        return (label, sender, args) -> lang().send(sender, false, lang().get("Help.Play").replace("<label>", label));
     }
 
     @Override
@@ -59,22 +60,22 @@ public final class PlaySubCommand extends Command implements Helpable {
     }
 
     @Override
-    public @Nullable String getPermission() {
+    public @NotNull String getPermission() {
         return "playmoresounds.play";
     }
 
     @Override
-    protected @Nullable CommandRunnable getNoPermissionRunnable() {
-        return (label, sender, args) -> PlayMoreSounds.getLanguage().send(sender, PlayMoreSounds.getLanguage().get("General.No Permission"));
+    protected @NotNull CommandRunnable getNoPermissionRunnable() {
+        return (label, sender, args) -> lang().sendKey(sender, "General.No Permission");
     }
 
     @Override
-    protected @Nullable CommandRunnable getNotEnoughArgsRunnable() {
-        return (label, sender, args) -> PlayMoreSounds.getLanguage().send(sender, getInvalidArgsMessage(label, sender, args));
+    protected @NotNull CommandRunnable getNotEnoughArgsRunnable() {
+        return (label, sender, args) -> lang().send(sender, getInvalidArgsMessage(label, sender, args));
     }
 
     @Override
-    protected @Nullable TabCompleteRunnable getTabCompleteRunnable() {
+    protected @NotNull TabCompleteRunnable getTabCompleteRunnable() {
         return (possibleCompletions, label, sender, args) -> {
             if (args.length == 2) {
                 for (String soundType : SoundType.getPresentSoundNames()) {
@@ -89,22 +90,14 @@ public final class PlaySubCommand extends Command implements Helpable {
     }
 
     private String getInvalidArgsMessage(String label, CommandSender sender, String[] args) {
-        var lang = PlayMoreSounds.getLanguage();
-        return lang.get("General.Invalid Arguments").replace("<label>", label)
-                .replace("<label2>", args[0]).replace("<args>", "<" +
-                        lang.get("Play.Sound") + "> " + (sender instanceof Player ? "[" + lang.get("General.Player")
-                        + "]" : "<" + lang.get("General.Player") + ">") + " [" + lang.get("Play.Volume") + "] [" +
-                        lang.get("Play.Pitch") + "]");
+        return lang().get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", "<" + lang().get("Play.Sound") + "> " + (sender instanceof Player ? "[" + lang().get("General.Player") + "]" : "<" + lang().get("General.Player") + ">") + " [" + lang().get("Play.Volume") + "] [" + lang().get("Play.Pitch") + "]");
     }
 
     @Override
     public void run(@NotNull String label, @NotNull CommandSender sender, @NotNull String[] args) {
-        var lang = PlayMoreSounds.getLanguage();
-        HashSet<Player> targets = CommandUtils.getTargets(sender, args, 2,
-                getInvalidArgsMessage(label, sender, args), "playmoresounds.play.others");
+        HashSet<Player> targets = CommandUtils.getTargets(sender, args, 2, getInvalidArgsMessage(label, sender, args), "playmoresounds.play.others");
 
-        if (targets == null)
-            return;
+        if (targets == null) return;
 
         String sound = args[1];
 
@@ -115,11 +108,11 @@ public final class PlaySubCommand extends Command implements Helpable {
             if (versionSound.isPresent()) {
                 sound = versionSound.get();
             } else {
-                lang.send(sender, lang.get("Play.Error.Unavailable").replace("<sound>", sound));
+                lang().send(sender, lang().get("Play.Error.Unavailable").replace("<sound>", sound));
                 return;
             }
         } else if (!PMSHelper.isNamespacedKey(sound)) {
-            lang.send(sender, lang.get("Play.Error.Invalid Sound").replace("<sound>", sound));
+            lang().send(sender, lang().get("Play.Error.Invalid Sound").replace("<sound>", sound));
             return;
         }
 
@@ -131,25 +124,22 @@ public final class PlaySubCommand extends Command implements Helpable {
             try {
                 volume = Float.parseFloat(args[3]);
             } catch (NumberFormatException e) {
-                lang.send(sender, lang.get("General.Not A Number").replace("<number>", args[3]));
+                lang().send(sender, lang().get("General.Not A Number").replace("<number>", args[3]));
                 return;
             }
 
-            if (args.length > 4)
-                try {
-                    pitch = Float.parseFloat(args[4]);
-                } catch (NumberFormatException e) {
-                    lang.send(sender, lang.get("General.Not A Number").replace("<number>", args[4]));
-                    return;
-                }
+            if (args.length > 4) try {
+                pitch = Float.parseFloat(args[4]);
+            } catch (NumberFormatException e) {
+                lang().send(sender, lang().get("General.Not A Number").replace("<number>", args[4]));
+                return;
+            }
         }
 
         var pmsSound = new PlayableSound(null, sound, SoundCategory.MASTER, volume, pitch, 0, new SoundOptions(true, null, null, 0));
 
         for (Player player : targets) pmsSound.play(player);
 
-        lang.send(sender, lang.get("Play.Success.Default").replace("<sound>", sound).replace(
-                "<player>", who).replace("<volume>", Float.toString(volume)).replace(
-                "<pitch>", Float.toString(pitch)));
+        lang().send(sender, lang().get("Play.Success.Default").replace("<sound>", sound).replace("<player>", who).replace("<volume>", Float.toString(volume)).replace("<pitch>", Float.toString(pitch)));
     }
 }

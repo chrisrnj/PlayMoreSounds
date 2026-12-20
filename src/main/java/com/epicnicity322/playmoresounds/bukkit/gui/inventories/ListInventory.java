@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,99 +18,81 @@
 
 package com.epicnicity322.playmoresounds.bukkit.gui.inventories;
 
+import com.epicnicity322.epicpluginlib.bukkit.util.InventoryUtils;
 import com.epicnicity322.epicpluginlib.core.util.ObjectUtils;
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
-import com.epicnicity322.playmoresounds.bukkit.gui.InventoryUtils;
 import com.epicnicity322.playmoresounds.bukkit.gui.PMSInventory;
 import com.epicnicity322.playmoresounds.bukkit.sound.SoundManager;
 import com.epicnicity322.playmoresounds.core.config.Configurations;
 import com.epicnicity322.playmoresounds.core.sound.SoundType;
-import com.epicnicity322.playmoresounds.core.util.PMSHelper;
+import com.epicnicity322.yamlhandler.Configuration;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.ItemFlag;
-import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
 import java.util.function.Consumer;
+
+import static com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin.lang;
+import static com.epicnicity322.playmoresounds.core.PlayMoreSounds.taskFactory;
 
 @SuppressWarnings("deprecation")
 public final class ListInventory implements PMSInventory {
-    private static final @NotNull ArrayList<ListInventory> listInventories = new ArrayList<>();
+    private static final @NotNull HashMap<Integer, ArrayList<SoundType>> SOUND_PAGES = new HashMap<>(0);
+    private static final @NotNull ArrayList<Material> SOUND_MATERIALS = new ArrayList<>(0);
+    private static @NotNull List<ListInventory> listInventories = new ArrayList<>(0);
     private final @NotNull Inventory inventory;
     private final int page;
     private final @NotNull HashMap<Integer, Consumer<InventoryClickEvent>> buttons = new HashMap<>();
 
     private ListInventory(int page) {
-        if (PlayMoreSounds.getInstance() == null) throw new IllegalStateException("PlayMoreSounds is not loaded.");
+        if (page > SOUND_PAGES.size()) page = SOUND_PAGES.size();
+        else if (page < 1) page = 1;
 
-        var config = Configurations.CONFIG.getConfigurationHolder().getConfiguration();
-        var lang = PlayMoreSounds.getLanguage();
-        int rowsPerPage = config.getNumber("List.Inventory.Rows Per Page").orElse(4).intValue();
-
-        if (rowsPerPage > 4) {
-            rowsPerPage = 4;
-        } else if (rowsPerPage < 1) {
-            rowsPerPage = 1;
-        }
-
-        HashMap<Integer, ArrayList<SoundType>> soundPages = PMSHelper.splitIntoPages(SoundType.getPresentSoundTypes(), rowsPerPage * 9);
-
-        if (page > soundPages.size())
-            page = soundPages.size();
-        else if (page < 1)
-            page = 1;
-
-        ArrayList<SoundType> soundList = soundPages.get(page);
         this.page = page;
-        int count = 18;
-        int size = count + (soundList.size() % 9 == 0 ? soundList.size() : soundList.size() + (9 - (soundList.size() % 9)));
 
-        inventory = Bukkit.createInventory(null, size, lang.getColored("List.Inventory.Title")
-                .replace("<page>", Integer.toString(page))
-                .replace("<totalpages>", Integer.toString(soundPages.size())));
+        ArrayList<SoundType> soundList = SOUND_PAGES.get(page);
+        int count = 18;
+        int size = InventoryUtils.asContainerSize(count + soundList.size());
+        var config = Configurations.CONFIG.config();
+
+        inventory = Bukkit.createInventory(null, size, lang().getColoredWithVars("List.Inventory.Title", page, SOUND_PAGES.size()));
 
         if (page > 1) {
-            inventory.setItem(0, InventoryUtils.getItemStack("List.Inventory.Items.Previous Page"));
-            buttons.put(0, event -> getListInventory(this.page - 1).openInventory(event.getWhoClicked()));
+            inventory.setItem(0, InventoryUtils.getItemStack("List.Inventory.Items.Previous Page", config, lang(), this.page - 1));
+            buttons.put(0, event -> {
+                HumanEntity player = event.getWhoClicked();
+                taskFactory().entity().delayed(player, 1, _ -> page(this.page - 1).open(player), null);
+            });
         }
 
-        inventory.setItem(4, InventoryUtils.getItemStack("List.Inventory.Items.Stop Sound"));
+        inventory.setItem(4, InventoryUtils.getItemStack("List.Inventory.Items.Stop Sound", config, lang()));
         buttons.put(4, event -> SoundManager.stopSounds((Player) event.getWhoClicked(), null, 0));
 
-        if (page != soundPages.size()) {
-            inventory.setItem(8, InventoryUtils.getItemStack("List.Inventory.Items.Next Page"));
-            buttons.put(8, event -> getListInventory(this.page + 1).openInventory(event.getWhoClicked()));
+        if (page != SOUND_PAGES.size()) {
+            inventory.setItem(8, InventoryUtils.getItemStack("List.Inventory.Items.Next Page", config, lang(), this.page + 1));
+            buttons.put(8, event -> {
+                HumanEntity player = event.getWhoClicked();
+                taskFactory().entity().delayed(player, 1, _ -> page(this.page + 1).open(player), null);
+            });
         }
 
         InventoryUtils.fill(Material.BLACK_STAINED_GLASS_PANE, inventory, 9, count);
 
-        ArrayList<String> soundMaterials = config.getCollection("List.Inventory.Items.Sound.Material", Object::toString);
-        if (soundMaterials.size() == 0)
-            soundMaterials = Configurations.CONFIG.getConfigurationHolder().getDefaultConfiguration().getCollection("List.Inventory.Sound Item.Material", Object::toString);
-        Iterator<String> soundMaterialsIterator = getIterator(soundMaterials, page);
+        Iterator<Material> soundMaterialsIterator = getIterator(page);
 
         for (SoundType sound : soundList) {
-            if (!soundMaterialsIterator.hasNext()) soundMaterialsIterator = soundMaterials.iterator();
+            if (!soundMaterialsIterator.hasNext()) soundMaterialsIterator = SOUND_MATERIALS.iterator();
 
-            var soundItem = new ItemStack(ObjectUtils.getOrDefault(Material.matchMaterial(soundMaterialsIterator.next()), Material.STONE));
-            var soundItemMeta = soundItem.getItemMeta();
+            var soundItem = InventoryUtils.getItemStack("List.Inventory.Items.Sound", config, lang(), sound.name());
+            soundItem.setType(soundMaterialsIterator.next());
 
-            soundItemMeta.setDisplayName(lang.getColored("List.Inventory.Items.Sound.Display Name").replace("<sound>", sound.name()));
-            soundItemMeta.setLore(Arrays.asList(lang.getColored("List.Inventory.Items.Sound.Lore").split("<line>")));
-
-            if (config.getBoolean("List.Inventory.Items.Sound.Glowing").orElse(false))
-                soundItemMeta.addEnchant(Enchantment.DURABILITY, 1, true);
-
-            soundItemMeta.addItemFlags(ItemFlag.values());
-
-            soundItem.setItemMeta(soundItemMeta);
             inventory.setItem(count, soundItem);
             buttons.put(count, event -> {
                 Player player = (Player) event.getWhoClicked();
@@ -120,60 +102,51 @@ public final class ListInventory implements PMSInventory {
         }
     }
 
-    public static void refreshListInventories() {
-        if (PlayMoreSounds.getInstance() == null) throw new IllegalStateException("PlayMoreSounds is not loaded.");
-        synchronized (listInventories) {
-            listInventories.clear();
+    public static void load() {
+        Configuration config = Configurations.CONFIG.config();
+        int rowsPerPage = config.getNumber("List.Inventory.Rows Per Page").orElse(4).intValue();
+
+        if (rowsPerPage > 4) rowsPerPage = 4;
+        else if (rowsPerPage < 1) rowsPerPage = 1;
+
+        SOUND_PAGES.clear();
+        SOUND_PAGES.putAll(ObjectUtils.splitIntoPages(SoundType.getPresentSoundTypes(), rowsPerPage * 9));
+
+        SOUND_MATERIALS.clear();
+        config.getCollection("List.Inventory.Items.Sound.Material").forEach(obj -> {
+            Material m = Material.matchMaterial(obj.toString());
+            if (m != null && !m.isAir() && m.isItem()) SOUND_MATERIALS.add(m);
+        });
+        if (SOUND_MATERIALS.isEmpty()) {
+            Configurations.CONFIG.defaultConfig().getCollection("List.Inventory.Items.Sound.Material").forEach(obj -> SOUND_MATERIALS.add(Material.valueOf(obj.toString())));
         }
 
-        int rowsPerPage = Configurations.CONFIG.getConfigurationHolder().getConfiguration().getNumber("List.Inventory.Rows Per Page").orElse(4).intValue();
-
-        if (rowsPerPage > 4) {
-            rowsPerPage = 4;
-        } else if (rowsPerPage < 1) {
-            rowsPerPage = 1;
-        }
-
-        TreeMap<Integer, ArrayList<SoundType>> soundPages = new TreeMap<>(PMSHelper.splitIntoPages(SoundType.getPresentSoundTypes(), rowsPerPage * 9));
-        synchronized (listInventories) {
-            for (var page : soundPages.keySet()) {
-                listInventories.add(new ListInventory(page));
-            }
-        }
+        listInventories = new ArrayList<>(SOUND_PAGES.size());
+        for (int i = 1; i <= SOUND_PAGES.size(); i++) listInventories.add(new ListInventory(i));
     }
 
-    public static ListInventory getListInventory(int page) {
-        synchronized (listInventories) {
-            if (listInventories.isEmpty()) refreshListInventories();
-            if (page > listInventories.size()) page = listInventories.size();
-            if (page < 1) page = 1;
-            return listInventories.get(page - 1);
-        }
+    public static @NotNull ListInventory page(int page) {
+        if (page > listInventories.size()) page = listInventories.size();
+        if (page < 1) page = 1;
+        return listInventories.get(page - 1);
     }
 
-    private static Iterator<String> getIterator(ArrayList<String> list, int page) {
-        while (page > list.size()) {
-            page = page - list.size();
-        }
-
-        return list.listIterator(page);
+    private static Iterator<Material> getIterator(int page) {
+        while (page > ListInventory.SOUND_MATERIALS.size()) page = page - ListInventory.SOUND_MATERIALS.size();
+        return ListInventory.SOUND_MATERIALS.listIterator(page);
     }
 
-    public int getPage() {
+    public int page() {
         return page;
     }
 
-    public void openInventory(@NotNull HumanEntity player) {
-        InventoryUtils.openInventory(inventory, buttons, player);
-    }
-
     @Override
-    public @NotNull Inventory getInventory() {
+    public @NotNull Inventory inventory() {
         return inventory;
     }
 
     @Override
-    public @NotNull HashMap<Integer, Consumer<InventoryClickEvent>> getButtons() {
+    public @NotNull HashMap<Integer, Consumer<InventoryClickEvent>> buttons() {
         return buttons;
     }
 }

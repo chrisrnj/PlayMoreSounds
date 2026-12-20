@@ -2,7 +2,8 @@ api-version: '1.17'
 author: Epicnicity322
 depend: [ EpicPluginLib ]
 description: Plays sounds at player events.
-main: com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds
+folia-supported: true
+main: com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin
 name: PlayMoreSounds
 version: '${project.version}'
 website: https://www.spigotmc.org/resources/37429/

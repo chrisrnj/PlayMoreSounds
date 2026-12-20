@@ -18,7 +18,7 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -26,7 +26,7 @@ import org.bukkit.event.inventory.CraftItemEvent;
 import org.jetbrains.annotations.NotNull;
 
 public final class OnCraftItem extends PMSListener {
-    public OnCraftItem(@NotNull PlayMoreSounds plugin) {
+    public OnCraftItem(@NotNull PlayMoreSoundsPlugin plugin) {
         super(plugin);
     }
 

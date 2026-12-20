@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,14 +18,14 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.world.PortalCreateEvent;
 import org.jetbrains.annotations.NotNull;
 
 public final class OnPortalCreate extends PMSListener {
-    public OnPortalCreate(@NotNull PlayMoreSounds plugin) {
+    public OnPortalCreate(@NotNull PlayMoreSoundsPlugin plugin) {
         super(plugin);
     }
 
@@ -40,7 +40,7 @@ public final class OnPortalCreate extends PMSListener {
         if (event.getBlocks().isEmpty()) return;
 
         if (!event.isCancelled() || !getRichSound().isCancellable()) {
-            getRichSound().play(event.getBlocks().get(0).getLocation());
+            getRichSound().play(event.getBlocks().getFirst().getLocation());
         }
     }
 }

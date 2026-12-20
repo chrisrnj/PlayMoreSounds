@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,7 +18,7 @@
 
 package com.epicnicity322.playmoresounds.bukkit.sound;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.core.PlayMoreSounds;
 import com.epicnicity322.playmoresounds.core.sound.Sound;
 import com.epicnicity322.playmoresounds.core.sound.SoundCategory;
 import com.epicnicity322.playmoresounds.core.sound.SoundOptions;
@@ -37,26 +37,14 @@ import java.util.Collections;
 public class PlayableSound extends Sound implements Delayable {
     public PlayableSound(@Nullable String id, @NotNull String sound, @Nullable SoundCategory category, float volume, float pitch, long delay, @Nullable SoundOptions options) {
         super(id, sound, category, volume, pitch, delay, options);
-
-        if (delay > 0 && PlayMoreSounds.getInstance() == null) {
-            throw new UnsupportedOperationException("PlayMoreSounds must be enabled to play delayed sounds.");
-        }
     }
 
     public PlayableSound(@NotNull ConfigurationSection section) {
         super(section);
-
-        if (getDelay() > 0 && PlayMoreSounds.getInstance() == null) {
-            throw new UnsupportedOperationException("PlayMoreSounds must be enabled to play delayed sounds.");
-        }
     }
 
     @Override
     public void setDelay(long delay) {
-        if (delay > 0 && PlayMoreSounds.getInstance() == null) {
-            throw new UnsupportedOperationException("PlayMoreSounds must be enabled to play delayed sounds.");
-        }
-
         super.setDelay(delay);
     }
 
@@ -86,7 +74,10 @@ public class PlayableSound extends Sound implements Delayable {
             play(player, listeners, sourceLocation);
             return new ChildPlayResult(listeners, null);
         } else {
-            return new ChildPlayResult(listeners, Bukkit.getScheduler().runTaskLater(PlayMoreSounds.getInstance(), () -> play(player, listeners, sourceLocation), getDelay()));
+            if (player != null)
+                return new ChildPlayResult(listeners, PlayMoreSounds.taskFactory().entity().delayed(player, getDelay(), task -> play(player, listeners, sourceLocation), null));
+            else
+                return new ChildPlayResult(listeners, PlayMoreSounds.taskFactory().global().delayed(getDelay(), task -> play(null, listeners, sourceLocation)));
         }
     }
 

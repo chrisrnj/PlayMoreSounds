@@ -18,14 +18,14 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.player.PlayerEditBookEvent;
 import org.jetbrains.annotations.NotNull;
 
 public final class OnPlayerEditBook extends PMSListener {
-    public OnPlayerEditBook(@NotNull PlayMoreSounds plugin) {
+    public OnPlayerEditBook(@NotNull PlayMoreSoundsPlugin plugin) {
         super(plugin);
     }
 

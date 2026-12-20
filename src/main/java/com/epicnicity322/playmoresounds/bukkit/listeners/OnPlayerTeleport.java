@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,7 +18,7 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import com.epicnicity322.playmoresounds.bukkit.sound.PlayableRichSound;
 import com.epicnicity322.playmoresounds.core.config.Configurations;
 import org.bukkit.Bukkit;
@@ -32,23 +32,16 @@ import org.jetbrains.annotations.Nullable;
 public final class OnPlayerTeleport implements Listener {
     private static @Nullable PlayableRichSound teleport;
     private static @Nullable PlayableRichSound worldChange;
+    private final @NotNull PlayMoreSoundsPlugin main;
 
-    static {
-        Runnable soundUpdater = () -> {
-            var sounds = Configurations.SOUNDS.getConfigurationHolder().getConfiguration();
-            teleport = PMSListener.getRichSound(sounds.getConfigurationSection("Teleport"));
-            worldChange = PMSListener.getRichSound(sounds.getConfigurationSection("World Change"));
-        };
-
-        PlayMoreSounds.onInstance(soundUpdater);
-        PlayMoreSounds.onEnable(soundUpdater); // Make sure to load once all configurations have been reloaded.
-        PlayMoreSounds.onReload(soundUpdater);
+    public OnPlayerTeleport(@NotNull PlayMoreSoundsPlugin main) {
+        this.main = main;
     }
 
-    private final @NotNull PlayMoreSounds main;
-
-    public OnPlayerTeleport(@NotNull PlayMoreSounds main) {
-        this.main = main;
+    public static void load() {
+        var sounds = Configurations.SOUNDS.config();
+        teleport = PMSListener.getRichSound(sounds.getConfigurationSection("Teleport"));
+        worldChange = PMSListener.getRichSound(sounds.getConfigurationSection("World Change"));
     }
 
     @EventHandler(priority = EventPriority.HIGH)

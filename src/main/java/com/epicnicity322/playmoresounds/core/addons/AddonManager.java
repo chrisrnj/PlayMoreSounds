@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -19,9 +19,9 @@
 package com.epicnicity322.playmoresounds.core.addons;
 
 import com.epicnicity322.epicpluginlib.core.logger.ConsoleLogger;
-import com.epicnicity322.playmoresounds.core.PlayMoreSoundsCore;
 import com.epicnicity322.playmoresounds.core.PlayMoreSoundsVersion;
 import com.epicnicity322.playmoresounds.core.addons.exceptions.InvalidAddonException;
+import com.epicnicity322.playmoresounds.core.config.Configurations;
 import com.epicnicity322.playmoresounds.core.util.LoadableHashSet;
 import com.epicnicity322.playmoresounds.core.util.PMSHelper;
 import org.jetbrains.annotations.NotNull;
@@ -33,14 +33,15 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 
+import static com.epicnicity322.playmoresounds.core.PlayMoreSounds.errorHandler;
+import static com.epicnicity322.playmoresounds.core.PlayMoreSounds.logger;
+
 public class AddonManager {
     static final @NotNull LinkedHashSet<AddonClassLoader> addonClassLoaders = new LinkedHashSet<>();
     private final @NotNull LoadableHashSet<String> serverPlugins;
-    private final @NotNull ConsoleLogger<?> logger;
 
-    public AddonManager(@NotNull LoadableHashSet<String> serverPlugins, @NotNull ConsoleLogger<?> logger) {
+    public AddonManager(@NotNull LoadableHashSet<String> serverPlugins) {
         this.serverPlugins = serverPlugins;
-        this.logger = logger;
     }
 
     /**
@@ -59,7 +60,7 @@ public class AddonManager {
         if (!serverPlugins.isLoaded())
             throw new IllegalStateException("Can not register addons if the server has not registered all plugins yet.");
 
-        Path addonsFolder = PlayMoreSoundsCore.getFolder().resolve("Addons");
+        Path addonsFolder = Configurations.DATA_FOLDER.resolve("Addons");
 
         if (Files.notExists(addonsFolder)) Files.createDirectories(addonsFolder);
 
@@ -75,30 +76,30 @@ public class AddonManager {
 
                     // Checking if an addon with the same name was registered before.
                     if (addonNames.contains(name)) {
-                        logger.log("&eTwo addons with the name '" + name + "' were found, only registering the first found.", ConsoleLogger.Level.WARN);
+                        logger().log("&eTwo or more addons named '" + name + "' were found, only registering one of them.", ConsoleLogger.Level.WARN);
                         return;
                     }
 
                     var fixedName = name.toLowerCase().contains("addon") ? name : name + " addon";
 
                     // Checking if addon api-version is compatible.
-                    if (description.getApiVersion().compareTo(PlayMoreSoundsVersion.getVersion()) > 0) {
-                        logger.log("&c" + fixedName + " was made for PlayMoreSounds v" + description.getApiVersion() + ". You are currently on " + PlayMoreSoundsVersion.version + ".", ConsoleLogger.Level.WARN);
+                    if (description.getApiVersion().compareTo(PlayMoreSoundsVersion.VERSION) > 0) {
+                        logger().log("&c" + fixedName + " was made for PlayMoreSounds v" + description.getApiVersion() + ". You are currently on " + PlayMoreSoundsVersion.VERSION_STRING + ".", ConsoleLogger.Level.WARN);
                         return;
                     }
                     // Checking if server has the required plugins by this addon.
                     if (!serverPlugins.containsAll(description.getRequiredPlugins())) {
-                        logger.log("&c" + fixedName + " could not be loaded because it depends on the " + PMSHelper.correctNounNumber("plugin: ", "plugins: ", description.getRequiredPlugins().size()) + description.getRequiredPlugins(), ConsoleLogger.Level.WARN);
+                        logger().log("&c" + fixedName + " could not be loaded because it depends on the plugin" + PMSHelper.correctNounNumber(": ", "s: ", description.getRequiredPlugins().size()) + description.getRequiredPlugins(), ConsoleLogger.Level.WARN);
                         return;
                     }
 
                     addonNames.add(name);
                     addons.add(description);
                 } catch (InvalidAddonException e) {
-                    logger.log("&c" + e.getMessage(), ConsoleLogger.Level.WARN);
+                    logger().log("&c" + e.getMessage(), ConsoleLogger.Level.WARN);
                 } catch (Exception e) {
-                    logger.log("&cException while registering the addon '" + jar.getFileName() + "&e': " + e.getMessage(), ConsoleLogger.Level.WARN);
-                    PlayMoreSoundsCore.getErrorHandler().report(e, "Path: " + jar.toAbsolutePath() + "\nRegister as addon exception:");
+                    logger().log("&cException while registering the addon '" + jar.getFileName() + "&e': " + e.getMessage(), ConsoleLogger.Level.WARN);
+                    errorHandler().handle(e, "Path: " + jar.toAbsolutePath() + "\nRegister as addon exception:");
                 }
             });
         }
@@ -107,7 +108,7 @@ public class AddonManager {
         addons.removeIf(description -> {
             if (!addonNames.containsAll(description.getRequiredAddons())) {
                 var name = description.getName();
-                logger.log("&c" + (name.toLowerCase().contains("addon") ? name : name + " addon") + " could not be loaded because it depends on the other " + PMSHelper.correctNounNumber("addon: ", "addons: ", description.getRequiredAddons().size()) + description.getRequiredAddons(), ConsoleLogger.Level.WARN);
+                logger().log("&c" + (name.toLowerCase().contains("addon") ? name : name + " addon") + " could not be loaded because it depends on the other " + PMSHelper.correctNounNumber("addon: ", "addons: ", description.getRequiredAddons().size()) + description.getRequiredAddons(), ConsoleLogger.Level.WARN);
                 addonNames.remove(description.getName());
                 return true;
             }
@@ -119,8 +120,8 @@ public class AddonManager {
         try {
             AddonUtil.sortInTopologicalOrder(addons);
         } catch (StackOverflowError e) {
-            logger.log("&cAddons could not be registered because there are two or more addons with circular dependencies, aka addons that say they depend on each other.", ConsoleLogger.Level.ERROR);
-            logger.log("&cThis is probably due to a third party addon, try deleting the last addon you installed and restart your server.", ConsoleLogger.Level.ERROR);
+            logger().log("&cAddons could not be registered because there are two or more addons with circular dependencies, aka addons that say they depend on each other.", ConsoleLogger.Level.ERROR);
+            logger().log("&cThis is probably due to a third party addon, try deleting the last addon you installed and restart your server.", ConsoleLogger.Level.ERROR);
             return;
         }
 
@@ -133,10 +134,10 @@ public class AddonManager {
                     addonClassLoaders.add(new AddonClassLoader(description.jar, description));
                 }
             } catch (InvalidAddonException e) {
-                logger.log("&c" + e.getMessage(), ConsoleLogger.Level.WARN);
+                logger().log("&c" + e.getMessage(), ConsoleLogger.Level.WARN);
             } catch (Throwable t) {
-                logger.log("&cException while initializing " + (name.toLowerCase().contains("addon") ? name : name + " addon") + ". Please contact the addon " + PMSHelper.correctNounNumber("author: ", "authors: ", description.getAuthors().size()) + description.getAuthors(), ConsoleLogger.Level.ERROR);
-                PlayMoreSoundsCore.getErrorHandler().report(t, "Addon Author(s): " + description.getAuthors() + "\nPath: " + description.jar.toAbsolutePath() + "\nInstantiate main class exception:");
+                logger().log("&cException while initializing " + (name.toLowerCase().contains("addon") ? name : name + " addon") + ". Please contact the addon " + PMSHelper.correctNounNumber("author: ", "authors: ", description.getAuthors().size()) + description.getAuthors(), ConsoleLogger.Level.ERROR);
+                errorHandler().handle(t, "Addon Author(s): " + description.getAuthors() + "\nPath: " + description.jar.toAbsolutePath() + "\nInstantiate main class exception:");
             }
         });
     }
@@ -162,23 +163,22 @@ public class AddonManager {
      * @param addon The addon to start.
      */
     public void startAddon(@NotNull PMSAddon addon) {
-        if (!addon.started && !addon.stopped)
-            callOnStart(addon);
+        if (!addon.started && !addon.stopped) callOnStart(addon);
     }
 
     private void callOnStart(@NotNull PMSAddon addon) {
         var name = addon.getDescription().getName();
 
-        logger.log("&eStarting " + name + " v" + addon.getDescription().getVersion() + (name.toLowerCase().contains("addon") ? "." : " addon."));
+        logger().log("&eStarting " + name + " v" + addon.getDescription().getVersion() + (name.toLowerCase().contains("addon") ? "." : " addon."));
 
         try {
             addon.onStart();
             addon.started = true;
             addon.loaded = true;
-            AddonEventManager.callLoadUnloadEvent(addon, logger);
+            AddonEventManager.callLoadUnloadEvent(addon);
         } catch (Throwable t) {
-            logger.log("&cException while starting the addon '" + name + "': " + t.getMessage(), ConsoleLogger.Level.ERROR);
-            PlayMoreSoundsCore.getErrorHandler().report(t, "Addon Author(s): " + addon.getDescription().getAuthors() + "\nPath: " + addon.getJar().toAbsolutePath() + "\nStart addon exception:");
+            logger().log("&cException while starting the addon '" + name + "': " + t.getMessage(), ConsoleLogger.Level.ERROR);
+            errorHandler().handle(t, "Addon Author(s): " + addon.getDescription().getAuthors() + "\nPath: " + addon.getJar().toAbsolutePath() + "\nStart addon exception:");
         }
     }
 
@@ -191,8 +191,7 @@ public class AddonManager {
         }
 
         for (PMSAddon addon : getAddons())
-            if (addon.started && !addon.stopped)
-                callOnStop(addon);
+            if (addon.started && !addon.stopped) callOnStop(addon);
 
         AddonClassLoader.clearCaches();
     }
@@ -210,24 +209,24 @@ public class AddonManager {
     private void callOnStop(@NotNull PMSAddon addon) {
         var name = addon.getDescription().getName();
 
-        logger.log("&eStopping " + name + " v" + addon.getDescription().getVersion() + (name.toLowerCase().contains("addon") ? "." : " addon."));
+        logger().log("&eStopping " + name + " v" + addon.getDescription().getVersion() + (name.toLowerCase().contains("addon") ? "." : " addon."));
 
         try {
             addon.onStop();
             addon.stopped = true;
         } catch (Throwable t) {
-            logger.log("&cException while stopping the addon '" + name + "': " + t.getMessage(), ConsoleLogger.Level.ERROR);
-            PlayMoreSoundsCore.getErrorHandler().report(t, "Addon Author(s): " + addon.getDescription().getAuthors() + "\nPath: " + addon.getJar().toAbsolutePath() + "\nStop addon exception:");
+            logger().log("&cException while stopping the addon '" + name + "': " + t.getMessage(), ConsoleLogger.Level.ERROR);
+            errorHandler().handle(t, "Addon Author(s): " + addon.getDescription().getAuthors() + "\nPath: " + addon.getJar().toAbsolutePath() + "\nStop addon exception:");
             return;
         }
 
         try {
             addon.getClassLoader().close();
             addon.loaded = false;
-            AddonEventManager.callLoadUnloadEvent(addon, logger);
+            AddonEventManager.callLoadUnloadEvent(addon);
         } catch (IOException e) {
-            logger.log("&cUnable to close '" + addon + "' class loader, addon is still loaded.", ConsoleLogger.Level.ERROR);
-            PlayMoreSoundsCore.getErrorHandler().report(e, "Addon Author(s): " + addon.getDescription().getAuthors() + "\nPath: " + addon.getJar().toAbsolutePath() + "\nAddonClassLoader close exception:");
+            logger().log("&cUnable to close '" + addon + "' class loader, addon is still loaded.", ConsoleLogger.Level.ERROR);
+            errorHandler().handle(e, "Addon Author(s): " + addon.getDescription().getAuthors() + "\nPath: " + addon.getJar().toAbsolutePath() + "\nAddonClassLoader close exception:");
         }
     }
 

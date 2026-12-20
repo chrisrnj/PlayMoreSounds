@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,12 +23,12 @@ import com.epicnicity322.yamlhandler.Configuration;
 import com.epicnicity322.yamlhandler.ConfigurationSection;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.time.Month;
-import java.util.*;
+import java.util.HashSet;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 public final class PMSHelper {
@@ -42,34 +42,47 @@ public final class PMSHelper {
     }
 
     /**
-     * Checks if any section in a config has the boolean Enabled set to true. This method is meant to be used in configs
-     * that have only sound sections. If a node is not a section, it is ignored.
+     * Checks if any section has a defined 'Sound' node and that its 'Enabled' boolean on the RichSound is set to true.
      *
      * @param configuration The configuration to check.
-     * @param prefix        If the config has some main section for sounds, define it here.
      * @return Whether the config has any sound enabled.
      */
-    public static boolean anySoundEnabled(@NotNull Configuration configuration, @Nullable String prefix) {
-        if (prefix == null) {
-            for (Map.Entry<String, Object> node : configuration.getNodes().entrySet()) {
-                var value = node.getValue();
-
-                if (value instanceof ConfigurationSection section && section.getBoolean("Enabled").orElse(false)) {
-                    return true;
-                }
-            }
-        } else {
-            for (Map.Entry<String, Object> node : configuration.getAbsoluteNodes().entrySet()) {
-                var key = node.getKey();
-                var value = node.getValue();
-
-                if (Objects.equals(true, value) && key.equals(prefix + ".Enabled")) {
-                    return true;
-                }
-            }
+    public static boolean anySoundEnabled(@NotNull Configuration configuration) {
+        for (Map.Entry<String, Object> node : configuration.getAbsoluteNodes().entrySet()) {
+            String key = node.getKey();
+            if (!key.endsWith(".Sound")) continue;
+            String childSound = removeNode(key);
+            String soundsSection = removeNode(childSound);
+            String richSound = removeNode(soundsSection);
+            if (configuration.getBoolean(richSound + ".Enabled").orElse(false)) return true;
+            // could be sound group
+            if (configuration.getBoolean(removeNode(richSound) + ".Enabled").orElse(false)) return true;
         }
 
         return false;
+    }
+
+    public static @NotNull HashSet<ConfigurationSection> findRichSounds(@NotNull Configuration configuration) {
+        HashSet<ConfigurationSection> sounds = new HashSet<>();
+
+        configuration.getAbsoluteNodes().forEach((key, value) -> {
+            if (!key.endsWith(".Sound")) return;
+            String childSound = removeNode(key);
+            String soundsSection = removeNode(childSound);
+            String richSound = removeNode(soundsSection);
+            // could be sound group
+            if (configuration.getBoolean(richSound + ".Enabled").isEmpty()) richSound = removeNode(richSound);
+            if (configuration.getBoolean(richSound + ".Enabled").isPresent())
+                sounds.add(configuration.getConfigurationSection(richSound));
+        });
+
+        return sounds;
+    }
+
+    private static @NotNull String removeNode(@NotNull String key) {
+        int lastSeparator = key.lastIndexOf('.');
+        if (lastSeparator < 0) return key;
+        return key.substring(0, lastSeparator);
     }
 
     /**
@@ -91,7 +104,7 @@ public final class PMSHelper {
      * @param length The length the random string should be.
      * @return The random string with random characters.
      */
-    public static @NotNull String getRandomString(int length) {
+    public static @NotNull String randomString(int length) {
         StringBuilder builder = new StringBuilder(length);
 
         for (int i = 0; i < length; ++i)
@@ -101,64 +114,21 @@ public final class PMSHelper {
     }
 
     /**
-     * @return True if Halloween Event is enabled and today is halloween.
+     * @return True if Halloween Event is enabled and today is Halloween.
      */
     public static boolean halloweenEvent() {
         var now = LocalDateTime.now();
 
-        return now.getMonth() == Month.OCTOBER && now.getDayOfMonth() == 31 && Configurations.CONFIG.getConfigurationHolder().getConfiguration().getBoolean("Halloween Event").orElse(false);
+        return now.getMonth() == Month.OCTOBER && now.getDayOfMonth() == 31 && Configurations.CONFIG.config().getBoolean("Halloween Event").orElse(false);
     }
 
     /**
-     * @return True if today is christmas
+     * @return True if today is Christmas
      */
     public static boolean isChristmas() {
         var now = LocalDateTime.now();
 
         return now.getMonth() == Month.DECEMBER && now.getDayOfMonth() == 25;
-    }
-
-    /**
-     * Splits a collection into a {@link HashMap} having the key as the page number, and value as a list that have the
-     * size of maxPerPage.
-     * <p>
-     * If you use a empty collection or set maxPerPage to a value lower than or equal to 0, a map with one page will be
-     * returned, but this page will have no entries.
-     *
-     * @param collection The collection to split.
-     * @param maxPerPage The amount you want each page to have.
-     * @param <T>        The type of the collection to split.
-     * @return The map consisting of the pages.
-     */
-    public static <T> @NotNull HashMap<Integer, ArrayList<T>> splitIntoPages(@NotNull Collection<T> collection, int maxPerPage) {
-        if (collection.isEmpty() || maxPerPage <= 0) {
-            // Return 1 page with no entries.
-            var emptyPage = new HashMap<Integer, ArrayList<T>>(1);
-            emptyPage.put(1, new ArrayList<>(0));
-            return emptyPage;
-        }
-
-        // pageAmount must always round up.
-        int pageAmount = (int) Math.ceil(collection.size() / (double) maxPerPage);
-        var pages = new HashMap<Integer, ArrayList<T>>(pageAmount);
-
-        int count = 0;
-        int page = 1;
-        var list = new ArrayList<T>(maxPerPage);
-
-        for (T t : collection) {
-            list.add(t);
-
-            if (++count == maxPerPage) {
-                pages.put(page++, list);
-                list = new ArrayList<>(maxPerPage);
-                count = 0;
-            }
-        }
-
-        if (!list.isEmpty()) pages.put(page, list);
-
-        return pages;
     }
 
     /**

@@ -19,13 +19,13 @@
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
 import com.destroystokyo.paper.event.entity.EntityJumpEvent;
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.jetbrains.annotations.NotNull;
 
 public final class OnEntityJump extends PMSListener {
-    public OnEntityJump(@NotNull PlayMoreSounds plugin) {
+    public OnEntityJump(@NotNull PlayMoreSoundsPlugin plugin) {
         super(plugin);
     }
 

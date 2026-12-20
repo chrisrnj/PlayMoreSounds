@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -19,7 +19,7 @@
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
 import com.epicnicity322.epicpluginlib.core.logger.ConsoleLogger;
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import com.epicnicity322.playmoresounds.bukkit.sound.PlayableRichSound;
 import com.epicnicity322.playmoresounds.bukkit.util.ListenerRegister;
 import com.epicnicity322.playmoresounds.core.config.Configurations;
@@ -31,9 +31,10 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import javax.annotation.concurrent.ThreadSafe;
 import java.nio.file.Path;
 import java.util.Optional;
+
+import static com.epicnicity322.playmoresounds.core.PlayMoreSounds.logger;
 
 /**
  * A class that automatically registers the listener in case a sound with name {@link #getName()} is enabled in sounds.yml.
@@ -41,13 +42,12 @@ import java.util.Optional;
  * When PlayMoreSounds is loaded or reloaded and this class is in {@link ListenerRegister#getListeners()}, the method
  * {@link #load()} is called.
  */
-@ThreadSafe
 public abstract class PMSListener implements Listener {
-    protected final @NotNull PlayMoreSounds plugin;
+    protected final @NotNull PlayMoreSoundsPlugin plugin;
     private @Nullable PlayableRichSound richSound;
     private boolean loaded = false;
 
-    public PMSListener(@NotNull PlayMoreSounds plugin) {
+    public PMSListener(@NotNull PlayMoreSoundsPlugin plugin) {
         this.plugin = plugin;
     }
 
@@ -69,7 +69,7 @@ public abstract class PMSListener implements Listener {
         } catch (IllegalArgumentException e) {
             Optional<Path> optionalPath = section.getRoot().getFilePath();
             if (optionalPath.isEmpty()) return null;
-            PlayMoreSounds.getConsoleLogger().log("The sound " + section.getPath() + " in config " + optionalPath.get().getFileName().toString() + " has a child sound with invalid namespaced key characters, so it was ignored.", ConsoleLogger.Level.WARN);
+            logger().log("The sound " + section.getPath() + " in config " + optionalPath.get().getFileName().toString() + " has a child sound with invalid namespaced key characters, so it was ignored.", ConsoleLogger.Level.WARN);
             return null;
         }
     }
@@ -105,7 +105,7 @@ public abstract class PMSListener implements Listener {
      * @see #setRichSound(PlayableRichSound)
      */
     public void load() {
-        var sounds = Configurations.SOUNDS.getConfigurationHolder().getConfiguration();
+        var sounds = Configurations.SOUNDS.config();
 
         synchronized (this) {
             richSound = getRichSound(sounds.getConfigurationSection(getName()));

@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -20,17 +20,21 @@ package com.epicnicity322.playmoresounds.bukkit.command.subcommands;
 
 import com.epicnicity322.epicpluginlib.bukkit.command.Command;
 import com.epicnicity322.epicpluginlib.bukkit.command.CommandRunnable;
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.epicpluginlib.bukkit.command.TabCompleteRunnable;
+import com.epicnicity322.epicpluginlib.core.config.ConfigurationHolder;
+import com.epicnicity322.epicpluginlib.core.util.StringUtils;
 import com.epicnicity322.playmoresounds.bukkit.gui.inventories.EditorInventory;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.HumanEntity;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+
+import static com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin.lang;
+import static com.epicnicity322.playmoresounds.core.config.Configurations.editableConfigurations;
 
 public final class EditorSubCommand extends Command implements Helpable {
     @Override
     public @NotNull CommandRunnable onHelp() {
-        return (label, sender, args) -> PlayMoreSounds.getLanguage().send(sender, false, PlayMoreSounds.getLanguage().get("Help.Editor").replace("<label>", label));
+        return (label, sender, args) -> lang().send(sender, false, lang().get("Help.Editor").replace("<label>", label));
     }
 
     @Override
@@ -39,29 +43,56 @@ public final class EditorSubCommand extends Command implements Helpable {
     }
 
     @Override
-    public @Nullable String[] getAliases() {
+    public @NotNull String[] getAliases() {
         return new String[]{"edit"};
     }
 
     @Override
-    public @Nullable String getPermission() {
+    public @NotNull String getPermission() {
         return "playmoresounds.editor";
     }
 
     @Override
-    protected @Nullable CommandRunnable getNoPermissionRunnable() {
-        return (label, sender, args) -> PlayMoreSounds.getLanguage().send(sender, PlayMoreSounds.getLanguage().get("General.No Permission"));
+    protected @NotNull CommandRunnable getNoPermissionRunnable() {
+        return (label, sender, args) -> lang().sendKey(sender, "General.No Permission");
+    }
+
+    @Override
+    public int getMinArgsAmount() {
+        return 2;
+    }
+
+    @Override
+    protected @NotNull CommandRunnable getNotEnoughArgsRunnable() {
+        return (label, sender, args) -> lang().send(sender, lang().get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", lang().get("Editor Inventory.Config")));
     }
 
     @Override
     public void run(@NotNull String label, @NotNull CommandSender sender, @NotNull String[] args) {
-        var lang = PlayMoreSounds.getLanguage();
-
         if (!(sender instanceof HumanEntity player)) {
-            lang.send(sender, lang.get("General.Not A Player"));
+            lang().sendKey(sender, "General.Not A Player");
             return;
         }
 
-        new EditorInventory().openInventory(player);
+        String config = args[1];
+        ConfigurationHolder holder = editableConfigurations().get(config);
+
+        if (holder == null) {
+            lang().sendKey(sender, "Editor Inventory.Unknown Config", config, StringUtils.listToString(editableConfigurations().keySet(), lang(), t -> t, true, false));
+            return;
+        }
+
+        EditorInventory.of(holder).open(player);
+    }
+
+    @Override
+    protected @NotNull TabCompleteRunnable getTabCompleteRunnable() {
+        return (possibleCompletions, label, sender, args) -> {
+            if (args.length == 2) {
+                for (String editableConfig : editableConfigurations().keySet()) {
+                    if (editableConfig.startsWith(args[1])) possibleCompletions.add(editableConfig);
+                }
+            }
+        };
     }
 }

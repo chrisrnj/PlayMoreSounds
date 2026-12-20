@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,7 +18,7 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import com.epicnicity322.playmoresounds.bukkit.sound.PlayableRichSound;
 import com.epicnicity322.playmoresounds.core.config.Configurations;
 import com.epicnicity322.yamlhandler.ConfigurationSection;
@@ -31,22 +31,25 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
 public final class OnAsyncPlayerChat extends PMSListener {
     private final @NotNull HashMap<String, HashSet<PlayableRichSound>> filtersAndCriteria = new HashMap<>();
 
-    public OnAsyncPlayerChat(@NotNull PlayMoreSounds plugin) {
+    public OnAsyncPlayerChat(@NotNull PlayMoreSoundsPlugin plugin) {
         super(plugin);
     }
 
     static boolean matchesFilter(String filter, String criteria, String message) {
         return switch (filter) {
-            case "Starts With" -> message.startsWith(criteria);
-            case "Ends With" -> message.endsWith(criteria);
-            case "Contains SubString" -> message.toLowerCase().contains(criteria.toLowerCase());
-            case "Contains" -> message.toLowerCase().matches(".*\\b" + Pattern.quote(criteria.toLowerCase()) + "\\b.*");
+            case "Starts With" -> message.toLowerCase(Locale.ROOT).startsWith(criteria.toLowerCase(Locale.ROOT));
+            case "Ends With" -> message.toLowerCase(Locale.ROOT).endsWith(criteria.toLowerCase(Locale.ROOT));
+            case "Contains SubString" -> message.toLowerCase(Locale.ROOT).contains(criteria.toLowerCase(Locale.ROOT));
+            case "Contains" ->
+                    message.toLowerCase().matches(".*\\b" + Pattern.quote(criteria.toLowerCase(Locale.ROOT)) + "\\b.*");
+            case "Matches" -> message.matches(criteria);
             case "Equals Ignore Case" -> message.equalsIgnoreCase(criteria);
             case "Equals Exactly" -> message.equals(criteria);
             default -> false;
@@ -62,8 +65,8 @@ public final class OnAsyncPlayerChat extends PMSListener {
     public void load() {
         filtersAndCriteria.clear();
 
-        var sounds = Configurations.SOUNDS.getConfigurationHolder().getConfiguration();
-        var chatTriggers = Configurations.CHAT_SOUNDS.getConfigurationHolder().getConfiguration();
+        var sounds = Configurations.SOUNDS.config();
+        var chatTriggers = Configurations.CHAT_SOUNDS.config();
 
         for (Map.Entry<String, Object> filter : chatTriggers.getNodes().entrySet()) {
             if (filter.getValue() instanceof ConfigurationSection filterSection) {

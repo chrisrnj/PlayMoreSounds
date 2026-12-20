@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -19,62 +19,57 @@
 package com.epicnicity322.playmoresounds.bukkit.util;
 
 import com.epicnicity322.epicpluginlib.bukkit.reflection.ReflectionUtil;
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.epicpluginlib.core.logger.ErrorReport;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import com.epicnicity322.playmoresounds.bukkit.listeners.*;
 import com.epicnicity322.playmoresounds.bukkit.sound.PlayableSound;
-import com.epicnicity322.playmoresounds.core.PlayMoreSoundsCore;
 import com.epicnicity322.playmoresounds.core.util.PMSHelper;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
 
+import static com.epicnicity322.playmoresounds.core.PlayMoreSounds.errorHandler;
+import static com.epicnicity322.playmoresounds.core.PlayMoreSounds.logger;
+
 public final class ListenerRegister {
-    private static final @NotNull HashSet<PMSListener> listeners = new HashSet<>();
     /**
-     * Scary sounds of halloween event.
+     * Scary sounds of Halloween event.
      */
     private static final @NotNull List<String> scarySounds = Arrays.asList("ENTITY_GHAST_AMBIENT", "ENTITY_GHAST_HURT",
             "ENTITY_ENDER_DRAGON_GROWL", "ENTITY_ENDERMAN_SCREAM", "ENTITY_GHAST_SCREAM");
-    private static final @NotNull Random random = new Random();
+    private final @NotNull HashSet<PMSListener> listeners = HashSet.newHashSet(26);
 
-    static {
-        PlayMoreSounds.onInstance(() -> {
-            var instance = PlayMoreSounds.getInstance();
+    public ListenerRegister(@NotNull PlayMoreSoundsPlugin plugin) {
+        listeners.add(new OnAsyncPlayerChat(plugin));
+        listeners.add(new OnCraftItem(plugin));
+        listeners.add(new OnEntityDamageByEntity(plugin));
+        listeners.add(new OnFurnaceExtract(plugin));
+        listeners.add(new OnInventoryClick(plugin));
+        listeners.add(new OnInventoryClose(plugin));
+        listeners.add(new OnPlayerAnimation(plugin));
+        listeners.add(new OnPlayerBedEnter(plugin));
+        listeners.add(new OnPlayerBedLeave(plugin));
+        listeners.add(new OnPlayerCommandPreprocess(plugin));
+        listeners.add(new OnPlayerDeath(plugin));
+        listeners.add(new OnPlayerDropItem(plugin));
+        listeners.add(new OnPlayerEditBook(plugin));
+        listeners.add(new OnPlayerGameModeChange(plugin));
+        listeners.add(new OnPlayerItemHeld(plugin));
+        listeners.add(new OnPlayerKick(plugin));
+        listeners.add(new OnPlayerLevelChange(plugin));
+        listeners.add(new OnPlayerRespawn(plugin));
+        listeners.add(new OnPlayerSwapHandItems(plugin));
+        listeners.add(new OnPlayerToggleFlight(plugin));
+        listeners.add(new OnPlayerToggleSneak(plugin));
+        listeners.add(new OnPortalCreate(plugin));
+        listeners.add(new OnRegionEnterLeave(plugin));
+        listeners.add(new OnWeatherChange(plugin));
 
-            listeners.add(new OnAsyncPlayerChat(instance));
-            listeners.add(new OnCraftItem(instance));
-            listeners.add(new OnEntityDamageByEntity(instance));
-            listeners.add(new OnFurnaceExtract(instance));
-            listeners.add(new OnInventoryClick(instance));
-            listeners.add(new OnInventoryClose(instance));
-            listeners.add(new OnPlayerAnimation(instance));
-            listeners.add(new OnPlayerBedEnter(instance));
-            listeners.add(new OnPlayerBedLeave(instance));
-            listeners.add(new OnPlayerCommandPreprocess(instance));
-            listeners.add(new OnPlayerDeath(instance));
-            listeners.add(new OnPlayerDropItem(instance));
-            listeners.add(new OnPlayerEditBook(instance));
-            listeners.add(new OnPlayerGameModeChange(instance));
-            listeners.add(new OnPlayerItemHeld(instance));
-            listeners.add(new OnPlayerKick(instance));
-            listeners.add(new OnPlayerLevelChange(instance));
-            listeners.add(new OnPlayerRespawn(instance));
-            listeners.add(new OnPlayerSwapHandItems(instance));
-            listeners.add(new OnPlayerToggleFlight(instance));
-            listeners.add(new OnPlayerToggleSneak(instance));
-            listeners.add(new OnPortalCreate(instance));
-            listeners.add(new OnRegionEnterLeave(instance));
-            listeners.add(new OnWeatherChange(instance));
-
-            // Jump events are only available on PaperMC.
-            if (ReflectionUtil.getClass("com.destroystokyo.paper.event.player.PlayerJumpEvent") != null)
-                listeners.add(new OnPlayerJump(instance));
-            if (ReflectionUtil.getClass("com.destroystokyo.paper.event.entity.EntityJumpEvent") != null)
-                listeners.add(new OnEntityJump(instance));
-        });
-    }
-
-    private ListenerRegister() {
+        // Jump events are only available on PaperMC.
+        if (ReflectionUtil.getClass("com.destroystokyo.paper.event.player.PlayerJumpEvent") != null)
+            listeners.add(new OnPlayerJump(plugin));
+        if (ReflectionUtil.getClass("com.destroystokyo.paper.event.entity.EntityJumpEvent") != null)
+            listeners.add(new OnEntityJump(plugin));
     }
 
     /**
@@ -82,7 +77,7 @@ public final class ListenerRegister {
      *
      * @param listener The listener to add to be registered.
      */
-    public static void addListener(@NotNull PMSListener listener) {
+    public void addListener(@NotNull PMSListener listener) {
         listeners.add(listener);
     }
 
@@ -91,14 +86,14 @@ public final class ListenerRegister {
      *
      * @param listener The listener to remove.
      */
-    public static void removeListener(@NotNull PMSListener listener) {
+    public void removeListener(@NotNull PMSListener listener) {
         listeners.remove(listener);
     }
 
     /**
      * @return A set with all the listeners that are being loaded on {@link #loadListeners()}.
      */
-    public static @NotNull Set<PMSListener> getListeners() {
+    public @NotNull Set<PMSListener> getListeners() {
         return Collections.unmodifiableSet(listeners);
     }
 
@@ -107,26 +102,29 @@ public final class ListenerRegister {
      *
      * @return The amount of listeners that were loaded.
      */
-    public static int loadListeners() {
+    public int loadListeners() {
         int loadedListeners = 0;
         boolean halloween = PMSHelper.halloweenEvent();
+        ErrorReport report = errorHandler();
 
         for (PMSListener listener : listeners) {
             try {
                 listener.load();
 
-                if (halloween && listener.getRichSound() != null && !listener.getName().equals("Change Held Item"))
+                if (halloween && listener.getRichSound() != null && !listener.getName().equals("Change Held Item")) {
+                    Random random = new Random();
                     for (PlayableSound sound : listener.getRichSound().getChildSounds()) {
                         sound.setSound(scarySounds.get(random.nextInt(scarySounds.size() - 1)));
                         sound.setPitch(1);
                         sound.setVolume(10);
                     }
+                }
 
                 if (listener.isLoaded())
                     ++loadedListeners;
             } catch (Exception ex) {
-                PlayMoreSounds.getConsoleLogger().log("&cCould not load the listener " + listener.getName() + ".");
-                PlayMoreSoundsCore.getErrorHandler().report(ex, listener.getName() + " listener load exception:");
+                logger().log("&cCould not load the listener " + listener.getName() + ".");
+                report = report.handle(ex, listener.getName() + " listener load exception:");
             }
         }
 

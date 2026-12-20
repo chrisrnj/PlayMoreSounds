@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -20,15 +20,16 @@ package com.epicnicity322.playmoresounds.bukkit.command.subcommands;
 
 import com.epicnicity322.epicpluginlib.bukkit.command.Command;
 import com.epicnicity322.epicpluginlib.bukkit.command.CommandRunnable;
+import com.epicnicity322.epicpluginlib.core.EpicPluginLib;
+import com.epicnicity322.epicpluginlib.core.util.ObjectUtils;
 import com.epicnicity322.epicpluginlib.core.util.StringUtils;
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import com.epicnicity322.playmoresounds.bukkit.command.CommandUtils;
 import com.epicnicity322.playmoresounds.bukkit.gui.inventories.RegionSoundInventory;
 import com.epicnicity322.playmoresounds.bukkit.listeners.OnPlayerInteract;
 import com.epicnicity322.playmoresounds.bukkit.region.RegionManager;
 import com.epicnicity322.playmoresounds.bukkit.region.SoundRegion;
 import com.epicnicity322.playmoresounds.bukkit.util.UniqueRunnable;
-import com.epicnicity322.playmoresounds.core.PlayMoreSoundsCore;
 import com.epicnicity322.playmoresounds.core.config.Configurations;
 import com.epicnicity322.playmoresounds.core.util.PMSHelper;
 import org.bukkit.Bukkit;
@@ -49,21 +50,23 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
+import static com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin.lang;
+
 public final class RegionSubCommand extends Command implements Helpable {
     /**
      * Borders are quite heavy on performance so there is a maximum amount of borders that can be shown at the same time.
      */
     private static final @NotNull AtomicInteger showingBorders = new AtomicInteger(0);
     private static final ExecutorService regionExecutor = Executors.newSingleThreadExecutor();
-    private final @NotNull PlayMoreSounds plugin;
+    private final @NotNull PlayMoreSoundsPlugin plugin;
 
-    public RegionSubCommand(@NotNull PlayMoreSounds plugin) {
+    public RegionSubCommand(@NotNull PlayMoreSoundsPlugin plugin) {
         this.plugin = plugin;
     }
 
     @Override
     public @NotNull CommandRunnable onHelp() {
-        return (label, sender, args) -> PlayMoreSounds.getLanguage().send(sender, false, PlayMoreSounds.getLanguage().get("Help.Region").replace("<label>", label));
+        return (label, sender, args) -> lang().send(sender, false, lang().get("Help.Region").replace("<label>", label));
     }
 
     @Override
@@ -72,7 +75,7 @@ public final class RegionSubCommand extends Command implements Helpable {
     }
 
     @Override
-    public @Nullable String[] getAliases() {
+    public @NotNull String[] getAliases() {
         return new String[]{"regions", "rg"};
     }
 
@@ -88,12 +91,12 @@ public final class RegionSubCommand extends Command implements Helpable {
 
     @Override
     protected @NotNull CommandRunnable getNoPermissionRunnable() {
-        return (label, sender, args) -> PlayMoreSounds.getLanguage().send(sender, PlayMoreSounds.getLanguage().get("General.No Permission"));
+        return (label, sender, args) -> lang().sendKey(sender, "General.No Permission");
     }
 
     @Override
     protected @NotNull CommandRunnable getNotEnoughArgsRunnable() {
-        return (label, sender, args) -> PlayMoreSounds.getLanguage().send(sender, PlayMoreSounds.getLanguage().get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", "<create|info|list|remove|rename|set|teleport|wand>"));
+        return (label, sender, args) -> lang().send(sender, lang().get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", "<create|info|list|remove|rename|set|teleport|wand>"));
     }
 
     @Override
@@ -125,8 +128,7 @@ public final class RegionSubCommand extends Command implements Helpable {
                 rename(label, sender, args);
             }
             case "set" -> {
-                if (!CommandUtils.parsePermission(sender, "playmoresounds.region.description", "playmoresounds.region.select.command",
-                        "playmoresounds.region.sound.enter", "playmoresounds.region.sound.leave", "playmoresounds.region.sound.loop"))
+                if (!CommandUtils.parsePermission(sender, "playmoresounds.region.description", "playmoresounds.region.select.command", "playmoresounds.region.sound.enter", "playmoresounds.region.sound.leave", "playmoresounds.region.sound.loop"))
                     return;
 
                 set(label, sender, args);
@@ -146,7 +148,6 @@ public final class RegionSubCommand extends Command implements Helpable {
     }
 
     private void create(@NotNull String label, @NotNull CommandSender sender, @NotNull String[] args) {
-        var lang = PlayMoreSounds.getLanguage();
         UUID creator;
 
         if (sender instanceof Player player) creator = player.getUniqueId();
@@ -155,35 +156,35 @@ public final class RegionSubCommand extends Command implements Helpable {
         Location[] selected = OnPlayerInteract.getSelectedDiagonals(creator);
 
         if (selected == null || selected[0] == null || selected[1] == null) {
-            lang.send(sender, lang.get("Region.Create.Error.Not Selected").replace("<label>", label).replace("<label2>", args[0]));
+            lang().send(sender, lang().get("Region.Create.Error.Not Selected").replace("<label>", label).replace("<label2>", args[0]));
             return;
         } else if (!selected[0].getWorld().equals(selected[1].getWorld())) {
-            lang.send(sender, lang.get("Region.Create.Error.Different Worlds"));
+            lang().send(sender, lang().get("Region.Create.Error.Different Worlds"));
             return;
         }
 
         String name;
-        var config = Configurations.CONFIG.getConfigurationHolder().getConfiguration();
+        var config = Configurations.CONFIG.config();
 
         if (args.length > 2) {
             name = args[2];
 
             if (RegionManager.getRegions().stream().anyMatch(region -> region.getName().equalsIgnoreCase(name))) {
-                lang.send(sender, lang.get("Region.Create.Error.Already Exists"));
+                lang().send(sender, lang().get("Region.Create.Error.Already Exists"));
                 return;
             }
             if (!SoundRegion.ALLOWED_REGION_NAME_CHARS.matcher(name).matches()) {
-                lang.send(sender, lang.get("Region.Create.Error.Illegal Characters"));
+                lang().send(sender, lang().get("Region.Create.Error.Illegal Characters"));
                 return;
             }
 
             int maxCharacters = config.getNumber("Sound Regions.Max Name Characters").orElse(20).intValue();
 
             if (name.length() > maxCharacters) {
-                lang.send(sender, lang.get("Region.Create.Error.Max Name Characters").replace("<max>", Integer.toString(maxCharacters)));
+                lang().send(sender, lang().get("Region.Create.Error.Max Name Characters").replace("<max>", Integer.toString(maxCharacters)));
                 return;
             }
-        } else name = PMSHelper.getRandomString(8);
+        } else name = PMSHelper.randomString(8);
 
         String description;
 
@@ -194,7 +195,7 @@ public final class RegionSubCommand extends Command implements Helpable {
                 builder.append(" ").append(args[i]);
 
             description = builder.toString().trim();
-        } else description = lang.getColored("Region.Create.Default Description");
+        } else description = lang().getColored("Region.Create.Default Description");
 
         var region = new SoundRegion(name, selected[0], selected[1], creator, description);
 
@@ -204,7 +205,7 @@ public final class RegionSubCommand extends Command implements Helpable {
             long maxAmount = config.getNumber("Sounds Regions.Max Regions").orElse(5).longValue();
 
             if (amount >= maxAmount) {
-                lang.send(sender, lang.get("Region.Create.Error.Max Regions").replace("<max>", Long.toString(maxAmount)));
+                lang().send(sender, lang().get("Region.Create.Error.Max Regions").replace("<max>", Long.toString(maxAmount)));
                 return;
             }
         }
@@ -221,7 +222,7 @@ public final class RegionSubCommand extends Command implements Helpable {
             long maxArea = config.getNumber("Sound Regions.Max Area").orElse(15625).longValue();
 
             if (xSize * ySize * zSize > maxArea) {
-                lang.send(sender, lang.get("Region.Create.Error.Max Area").replace("<max>", Long.toString(maxArea)));
+                lang().send(sender, lang().get("Region.Create.Error.Max Area").replace("<max>", Long.toString(maxArea)));
                 return;
             }
         }
@@ -242,21 +243,20 @@ public final class RegionSubCommand extends Command implements Helpable {
                             var otherMax = otherRegion.getMaxDiagonal();
 
                             if (x >= otherMin.getBlockX() && x <= otherMax.getBlockX() & y >= otherMin.getBlockY() && y <= otherMax.getBlockY() & z >= otherMin.getBlockZ() && z <= otherMax.getBlockZ()) {
-                                lang.send(sender, lang.get("Region.Select.Error.Overlap"));
+                                lang().send(sender, lang().get("Region.Select.Error.Overlap"));
                                 return;
                             }
                         }
         }
 
         RegionManager.add(region);
-        lang.send(sender, lang.get("Region.Create.Success").replace("<name>", name).replace("<label>", label).replace("<label2>", args[0]));
+        lang().send(sender, lang().get("Region.Create.Success").replace("<name>", name).replace("<label>", label).replace("<label2>", args[0]));
         OnPlayerInteract.selectDiagonal(creator, null, true);
         OnPlayerInteract.selectDiagonal(creator, null, false);
     }
 
     private void info(@NotNull String label, @NotNull CommandSender sender, @NotNull String[] args) {
-        var lang = PlayMoreSounds.getLanguage();
-        var config = Configurations.CONFIG.getConfigurationHolder().getConfiguration();
+        var config = Configurations.CONFIG.config();
         Set<SoundRegion> regions;
 
         if (args.length > 2) {
@@ -264,7 +264,7 @@ public final class RegionSubCommand extends Command implements Helpable {
             var region = getRegion(args[2], sender, null);
 
             if (region == null) {
-                lang.send(sender, lang.get("Region.General.Error.Not Found." + (args[2].contains("-") ? "UUID" : "Name")).replace("<label>", label).replace("<label2>", args[0]));
+                lang().send(sender, lang().get("Region.General.Error.Not Found." + (args[2].contains("-") ? "UUID" : "Name")).replace("<label>", label).replace("<label2>", args[0]));
                 return;
             }
 
@@ -275,11 +275,11 @@ public final class RegionSubCommand extends Command implements Helpable {
                 regions = RegionManager.getRegionsAt(location);
 
                 if (regions.isEmpty()) {
-                    lang.send(sender, lang.get("Region.Info.Error.No Regions"));
+                    lang().send(sender, lang().get("Region.Info.Error.No Regions"));
                     return;
                 }
             } else {
-                lang.send(sender, lang.get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", args[1] + " <" + lang.get("Region.Region") + ">"));
+                lang().send(sender, lang().get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", args[1] + " <" + lang().get("Region.Region") + ">"));
                 return;
             }
         }
@@ -318,12 +318,12 @@ public final class RegionSubCommand extends Command implements Helpable {
                 }, config.getNumber("Sound Regions.Border.Showing Time").orElse(140).longValue());
             }
 
-            lang.send(sender, lang.get("Region.Info.Header").replace("<name>", region.getName()));
-            lang.send(sender, false, lang.get("Region.Info.Owner").replace("<owner>", findOwner(region.getCreator())));
-            lang.send(sender, false, lang.get("Region.Info.Id").replace("<uuid>", region.getId().toString()));
-            lang.send(sender, false, lang.get("Region.Info.World").replace("<world>", region.getMaxDiagonal().getWorld().getName()));
-            lang.send(sender, false, lang.get("Region.Info.Creation Date").replace("<date>", region.getCreationDate().format(DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm"))));
-            lang.send(sender, false, lang.get("Region.Info.Description").replace("<description>", Objects.requireNonNullElse(region.getDescription(), "null")));
+            lang().send(sender, lang().get("Region.Info.Header").replace("<name>", region.getName()));
+            lang().send(sender, false, lang().get("Region.Info.Owner").replace("<owner>", findOwner(region.getCreator())));
+            lang().send(sender, false, lang().get("Region.Info.Id").replace("<uuid>", region.getId().toString()));
+            lang().send(sender, false, lang().get("Region.Info.World").replace("<world>", region.getMaxDiagonal().getWorld().getName()));
+            lang().send(sender, false, lang().get("Region.Info.Creation Date").replace("<date>", region.getCreationDate().format(DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm"))));
+            lang().send(sender, false, lang().get("Region.Info.Description").replace("<description>", Objects.requireNonNullElse(region.getDescription(), "null")));
         }
     }
 
@@ -345,8 +345,6 @@ public final class RegionSubCommand extends Command implements Helpable {
     }
 
     private void list(@NotNull String label, @NotNull CommandSender sender, @NotNull String[] args) {
-        var lang = PlayMoreSounds.getLanguage();
-
         Set<SoundRegion> regions;
         String who;
 
@@ -358,7 +356,7 @@ public final class RegionSubCommand extends Command implements Helpable {
                 who = null;
             } else {
                 if (!sender.hasPermission("playmoresounds.region.list.others")) {
-                    lang.send(sender, lang.get("Region.List.Error.Others"));
+                    lang().send(sender, lang().get("Region.List.Error.Others"));
                     return;
                 }
 
@@ -368,14 +366,14 @@ public final class RegionSubCommand extends Command implements Helpable {
                 } else {
                     OfflinePlayer player;
 
-                    if (PlayMoreSoundsCore.isPaper()) {
+                    if (EpicPluginLib.Platform.isPaper()) {
                         player = Bukkit.getOfflinePlayerIfCached(specific);
                     } else {
                         player = Bukkit.getPlayer(specific);
                     }
 
                     if (player == null) {
-                        lang.send(sender, lang.get("General.Player Not Found").replace("<player>", specific));
+                        lang().send(sender, lang().get("General.Player Not Found").replace("<player>", specific));
                         return;
                     } else {
                         regions = RegionManager.getRegionsOf(player.getUniqueId());
@@ -389,7 +387,7 @@ public final class RegionSubCommand extends Command implements Helpable {
         }
 
         if (regions.isEmpty()) {
-            lang.send(sender, lang.get("Region.List.Error.No Regions").replace("<targets>", who == null ? lang.get("General.You") : who));
+            lang().send(sender, lang().get("Region.List.Error.No Regions").replace("<targets>", who == null ? lang().get("General.You") : who));
             return;
         }
 
@@ -399,65 +397,63 @@ public final class RegionSubCommand extends Command implements Helpable {
             try {
                 page = Integer.parseInt(args[3]);
             } catch (NumberFormatException e) {
-                lang.send(sender, lang.get("General.Not A Number").replace("<number>", args[3]));
+                lang().send(sender, lang().get("General.Not A Number").replace("<number>", args[3]));
                 return;
             }
         }
 
         if (page < 1) page = 1;
 
-        HashMap<Integer, ArrayList<SoundRegion>> pages = PMSHelper.splitIntoPages(regions, 5);
+        HashMap<Integer, ArrayList<SoundRegion>> pages = ObjectUtils.splitIntoPages(regions, 5);
 
         if (page > pages.size()) {
-            lang.send(sender, lang.get("Region.List.Error.Not Exists").replace("<page>", Integer.toString(page)).replace("<totalPages>", Integer.toString(pages.size())));
+            lang().send(sender, lang().get("Region.List.Error.Not Exists").replace("<page>", Integer.toString(page)).replace("<totalPages>", Integer.toString(pages.size())));
             return;
         }
 
         if (who == null) {
-            lang.send(sender, lang.get("Region.List.Header.Default").replace("<page>", Integer.toString(page)).replace("<totalPages>", Integer.toString(pages.size())));
+            lang().send(sender, lang().get("Region.List.Header.Default").replace("<page>", Integer.toString(page)).replace("<totalPages>", Integer.toString(pages.size())));
         } else {
-            lang.send(sender, lang.get("Region.List.Header.Player").replace("<targets>", who).replace("<page>", Integer.toString(page)).replace("<totalPages>", Integer.toString(pages.size())));
+            lang().send(sender, lang().get("Region.List.Header.Player").replace("<targets>", who).replace("<page>", Integer.toString(page)).replace("<totalPages>", Integer.toString(pages.size())));
         }
 
         for (SoundRegion region : pages.get(page))
-            lang.send(sender, false, lang.get("Region.List.Region").replace("<uuid>", region.getId().toString()).replace("<name>", region.getName()));
+            lang().send(sender, false, lang().get("Region.List.Region").replace("<uuid>", region.getId().toString()).replace("<name>", region.getName()));
 
         if (page != pages.size()) {
-            lang.send(sender, false, lang.get("Region.List.Footer").replace("<label>", label).replace("<label2>", args[0]).replace("<label3>", args[1]).replace("<label4>", args.length > 2 ? args[2] : "me").replace("<next>", Integer.toString(page + 1)));
+            lang().send(sender, false, lang().get("Region.List.Footer").replace("<label>", label).replace("<label2>", args[0]).replace("<label3>", args[1]).replace("<label4>", args.length > 2 ? args[2] : "me").replace("<next>", Integer.toString(page + 1)));
         }
     }
 
     private void remove(@NotNull String label, @NotNull CommandSender sender, @NotNull String[] args) {
-        var lang = PlayMoreSounds.getLanguage();
         if (args.length < 3) {
-            lang.send(sender, lang.get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", args[1] + " <name|uuid>"));
+            lang().send(sender, lang().get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", args[1] + " <name|uuid>"));
             return;
         }
 
         var region = getRegion(args[2], sender, "playmoresounds.region.remove.others");
 
         if (region == null) {
-            lang.send(sender, lang.get("Region.General.Error.Not Found." + (args[2].contains("-") ? "UUID" : "Name")).replace("<label>", label).replace("<label2>", args[0]));
+            lang().send(sender, lang().get("Region.General.Error.Not Found." + (args[2].contains("-") ? "UUID" : "Name")).replace("<label>", label).replace("<label2>", args[0]));
             return;
         }
 
         var name = region.getName();
 
-        lang.send(sender, lang.get("Region.Remove.Confirm").replace("<label>", label).replace("<region>", name));
+        lang().send(sender, lang().get("Region.Remove.Confirm").replace("<label>", label).replace("<region>", name));
 
         ConfirmSubCommand.addPendingConfirmation(sender, new UniqueRunnable(region.getId()) {
             @Override
             public void run() {
                 RegionManager.remove(region);
-                lang.send(sender, lang.get("Region.Remove.Success").replace("<region>", name));
+                lang().send(sender, lang().get("Region.Remove.Success").replace("<region>", name));
             }
-        }, lang.get("Region.Remove.Description").replace("<region>", name));
+        }, lang().get("Region.Remove.Description").replace("<region>", name));
     }
 
     private void rename(@NotNull String label, @NotNull CommandSender sender, @NotNull String[] args) {
-        var lang = PlayMoreSounds.getLanguage();
         if (args.length < 4) {
-            lang.send(sender, lang.get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", args[1] + " <" + lang.get("Region.Region") + "> <" + lang.get("Region.Rename.New Name") + ">"));
+            lang().send(sender, lang().get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", args[1] + " <" + lang().get("Region.Region") + "> <" + lang().get("Region.Rename.New Name") + ">"));
             return;
         }
 
@@ -465,19 +461,19 @@ public final class RegionSubCommand extends Command implements Helpable {
         String newName = args[3];
 
         if (oldName.equals(newName)) {
-            lang.send(sender, lang.get("Region.Rename.Error.Same"));
+            lang().send(sender, lang().get("Region.Rename.Error.Same"));
             return;
         }
 
         if (RegionManager.getRegions().stream().anyMatch(region -> region.getName().equalsIgnoreCase(newName))) {
-            lang.send(sender, lang.get("Region.Rename.Error.Already Exists"));
+            lang().send(sender, lang().get("Region.Rename.Error.Already Exists"));
             return;
         }
 
         var region = getRegion(oldName, sender, "playmoresounds.region.rename.others");
 
         if (region == null) {
-            lang.send(sender, lang.get("Region.General.Error.Not Found." + (oldName.contains("-") ? "UUID" : "Name")).replace("<label>", label).replace("<label2>", args[0]));
+            lang().send(sender, lang().get("Region.General.Error.Not Found." + (oldName.contains("-") ? "UUID" : "Name")).replace("<label>", label).replace("<label2>", args[0]));
             return;
         }
 
@@ -485,26 +481,25 @@ public final class RegionSubCommand extends Command implements Helpable {
         oldName = region.getName();
 
         if (!SoundRegion.ALLOWED_REGION_NAME_CHARS.matcher(newName).matches()) {
-            lang.send(sender, lang.get("Region.General.Error.Illegal Characters"));
+            lang().send(sender, lang().get("Region.General.Error.Illegal Characters"));
             return;
         }
 
-        var config = Configurations.CONFIG.getConfigurationHolder().getConfiguration();
+        var config = Configurations.CONFIG.config();
         int maxCharacters = config.getNumber("Sound Regions.Max Name Characters").orElse(20).intValue();
 
         if (newName.length() > maxCharacters) {
-            lang.send(sender, lang.get("Region.General.Error.Max Name Characters").replace("<max>", Integer.toString(maxCharacters)));
+            lang().send(sender, lang().get("Region.General.Error.Max Name Characters").replace("<max>", Integer.toString(maxCharacters)));
             return;
         }
 
         region.setName(newName);
-        lang.send(sender, lang.get("Region.Rename.Success").replace("<region>", oldName).replace("<newName>", newName));
+        lang().send(sender, lang().get("Region.Rename.Success").replace("<region>", oldName).replace("<newName>", newName));
     }
 
     private void set(@NotNull String label, @NotNull CommandSender sender, @NotNull String[] args) {
-        var lang = PlayMoreSounds.getLanguage();
         if (args.length < 3) {
-            lang.send(sender, lang.get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", args[1] + " <p1|p2|description>"));
+            lang().send(sender, lang().get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", args[1] + " <p1|p2|description>"));
             return;
         }
 
@@ -513,18 +508,18 @@ public final class RegionSubCommand extends Command implements Helpable {
         switch (args[2].toLowerCase()) {
             case "description", "desc" -> {
                 if (!CommandUtils.parsePermission(sender, "playmoresounds.region.description")) {
-                    lang.send(sender, lang.get("General.No Permission"));
+                    lang().send(sender, lang().get("General.No Permission"));
                 }
 
                 if (args.length < 5) {
-                    lang.send(sender, lang.get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", args[1] + " " + args[2] + " <" + lang.get("Region.Region") + "> <" + lang.get("General.Description") + ">"));
+                    lang().send(sender, lang().get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", args[1] + " " + args[2] + " <" + lang().get("Region.Region") + "> <" + lang().get("General.Description") + ">"));
                     return;
                 }
 
                 var region = getRegion(args[3], sender, "playmoresounds.region.description.others");
 
                 if (region == null) {
-                    lang.send(sender, lang.get("Region.General.Error.Not Found." + (args[3].contains("-") ? "UUID" : "Name")).replace("<label>", label).replace("<label2>", args[0]));
+                    lang().send(sender, lang().get("Region.General.Error.Not Found." + (args[3].contains("-") ? "UUID" : "Name")).replace("<label>", label).replace("<label2>", args[0]));
                     return;
                 }
 
@@ -537,12 +532,12 @@ public final class RegionSubCommand extends Command implements Helpable {
                 var description = descriptionBuilder.substring(1);
 
                 if (description.length() > 100) {
-                    lang.send(sender, lang.get("Region.Set.Description.Error.Max Characters"));
+                    lang().send(sender, lang().get("Region.Set.Description.Error.Max Characters"));
                     return;
                 }
 
                 region.setDescription(description);
-                lang.send(sender, lang.get("Region.Set.Description.Success").replace("<region>", region.getName()).replace("<description>", description));
+                lang().send(sender, lang().get("Region.Set.Description.Success").replace("<region>", region.getName()).replace("<description>", description));
                 return;
             }
             case "sounds", "sound" -> {
@@ -556,7 +551,7 @@ public final class RegionSubCommand extends Command implements Helpable {
             case "p1", "pone", "one", "position1", "positionone", "firstposition", "first" -> p1 = true;
             case "p2", "ptwo", "two", "position2", "positiontwo", "secondposition", "second" -> p1 = false;
             default -> {
-                lang.send(sender, lang.get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", args[1] + " <p1|p2|description|sound>"));
+                lang().send(sender, lang().get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", args[1] + " <p1|p2|description|sound>"));
                 return;
             }
         }
@@ -571,7 +566,7 @@ public final class RegionSubCommand extends Command implements Helpable {
             if (sender instanceof Player player) {
                 location = player.getLocation();
             } else {
-                lang.send(sender, lang.get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", args[1] + " " + args[2] + " <" + lang.get("General.World") + "> <x> <y> <z>"));
+                lang().send(sender, lang().get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", args[1] + " " + args[2] + " <" + lang().get("General.World") + "> <x> <y> <z>"));
                 return;
             }
         } else {
@@ -579,7 +574,7 @@ public final class RegionSubCommand extends Command implements Helpable {
                 var world = Bukkit.getWorld(args[3]);
 
                 if (world == null) {
-                    lang.send(sender, lang.get("Region.Set.Select.Error.Not A World").replace("<value>", args[3]));
+                    lang().send(sender, lang().get("Region.Set.Select.Error.Not A World").replace("<value>", args[3]));
                     return;
                 }
 
@@ -591,56 +586,52 @@ public final class RegionSubCommand extends Command implements Helpable {
                 else if (!StringUtils.isNumeric(args[5])) notNumber = args[5];
                 else if (!StringUtils.isNumeric(args[6])) notNumber = args[6];
 
-                lang.send(sender, lang.get("General.Not A Number").replace("<number>", notNumber));
+                lang().send(sender, lang().get("General.Not A Number").replace("<number>", notNumber));
                 return;
             }
         }
 
         UUID uuid = sender instanceof Player ? ((Player) sender).getUniqueId() : null;
         OnPlayerInteract.selectDiagonal(uuid, location, p1);
-        lang.send(sender, lang.get("Region.Set.Select.Position." + (p1 ? "First" : "Second")).replace("<w>", location.getWorld().getName()).replace("<x>", Integer.toString(location.getBlockX())).replace("<y>", Integer.toString(location.getBlockY())).replace("<z>", Integer.toString(location.getBlockZ())));
+        lang().send(sender, lang().get("Region.Set.Select.Position." + (p1 ? "First" : "Second")).replace("<w>", location.getWorld().getName()).replace("<x>", Integer.toString(location.getBlockX())).replace("<y>", Integer.toString(location.getBlockY())).replace("<z>", Integer.toString(location.getBlockZ())));
     }
 
     private void teleport(@NotNull String label, @NotNull CommandSender sender, @NotNull String[] args) {
-        var lang = PlayMoreSounds.getLanguage();
         if (!(sender instanceof Player)) {
-            lang.send(sender, lang.get("General.Not A Player"));
+            lang().send(sender, lang().get("General.Not A Player"));
             return;
         }
         if (args.length < 3) {
-            lang.send(sender, lang.get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", args[1] + " <" + lang.get("Region.Region") + ">"));
+            lang().send(sender, lang().get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", args[1] + " <" + lang().get("Region.Region") + ">"));
             return;
         }
 
         var region = getRegion(args[2], sender, "playmoresounds.region.teleport.others");
 
         if (region == null) {
-            lang.send(sender, lang.get("Region.General.Error.Not Found." + (args[2].contains("-") ? "UUID" : "Name")).replace("<label>", label).replace("<label2>", args[0]));
+            lang().send(sender, lang().get("Region.General.Error.Not Found." + (args[2].contains("-") ? "UUID" : "Name")).replace("<label>", label).replace("<label2>", args[0]));
             return;
         }
 
-        lang.send(sender, lang.get("Region.Teleport.Success").replace("<region>", region.getName()));
+        lang().send(sender, lang().get("Region.Teleport.Success").replace("<region>", region.getName()));
         ((Player) sender).teleport(region.getMinDiagonal(), PlayerTeleportEvent.TeleportCause.COMMAND);
     }
 
     private void wand(@NotNull CommandSender sender) {
-        var lang = PlayMoreSounds.getLanguage();
         if (!(sender instanceof Player)) {
-            lang.send(sender, lang.get("General.Not A Player"));
+            lang().send(sender, lang().get("General.Not A Player"));
             return;
         }
 
         var wand = RegionManager.getWand();
 
         ((Player) sender).getInventory().addItem(wand);
-        lang.send(sender, lang.get("Region.Wand.Success"));
+        lang().send(sender, lang().get("Region.Wand.Success"));
     }
 
     private void sounds(@NotNull String label, @NotNull CommandSender sender, @NotNull String[] args) {
-        var lang = PlayMoreSounds.getLanguage();
-
         if (!(sender instanceof Player player)) {
-            lang.send(sender, lang.get("General.Not A Player"));
+            lang().send(sender, lang().get("General.Not A Player"));
             return;
         }
 
@@ -651,14 +642,14 @@ public final class RegionSubCommand extends Command implements Helpable {
             region = getRegion(args[3], sender, "playmoresounds.region.sound.others");
 
             if (region == null) {
-                lang.send(sender, lang.get("Region.General.Error.Not Found." + (args[3].contains("-") ? "UUID" : "Name")).replace("<label>", label).replace("<label2>", args[0]));
+                lang().send(sender, lang().get("Region.General.Error.Not Found." + (args[3].contains("-") ? "UUID" : "Name")).replace("<label>", label).replace("<label2>", args[0]));
                 return;
             }
         } else {
             Set<SoundRegion> locationRegions = RegionManager.getRegionsAt(player.getLocation());
 
             if (locationRegions.isEmpty()) {
-                lang.send(sender, lang.get("Region.Set.Sounds.Error.No Regions").replace("<label>", label).replace("<label2>", args[0]).replace("<label4>", args[2]));
+                lang().send(sender, lang().get("Region.Set.Sounds.Error.No Regions").replace("<label>", label).replace("<label2>", args[0]).replace("<label4>", args[2]));
                 return;
             }
 
@@ -666,7 +657,7 @@ public final class RegionSubCommand extends Command implements Helpable {
                 locationRegions.removeIf(otherRegion -> !Objects.equals(otherRegion.getCreator(), player.getUniqueId()));
 
                 if (locationRegions.isEmpty()) {
-                    lang.send(sender, lang.get("Region.Set.Sounds.Error.No Owning Regions"));
+                    lang().send(sender, lang().get("Region.Set.Sounds.Error.No Owning Regions"));
                     return;
                 }
             }
@@ -675,8 +666,8 @@ public final class RegionSubCommand extends Command implements Helpable {
             if (locationRegions.size() > 1) multipleFound = true;
         }
 
-        lang.send(sender, lang.get("Region.Set.Sounds.Editing." + (multipleFound ? "Multiple" : "Default")).replace("<region>", region.getName()));
-        new RegionSoundInventory(region, player).openInventory();
+        lang().send(sender, lang().get("Region.Set.Sounds.Editing." + (multipleFound ? "Multiple" : "Default")).replace("<region>", region.getName()));
+        new RegionSoundInventory(region, player).open(player);
     }
 
     /**

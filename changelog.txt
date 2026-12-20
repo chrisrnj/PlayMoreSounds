@@ -1,4 +1,14 @@
-Changes with * at the start are the ones that are currently under development, the rest is already added.
+This is the 5.0 release. It has been stuck on GitHub for a couple of years, and now it's finally ready!
+Most of the plugin was rewritten to accommodate modern plugin code standards.
+This release is just to bring compatibility to Minecraft 26.4. A much bigger release is being worked on, which
+will have sound playing functionality rewritten from 0, allowing easy updates accross platforms, and support for cool
+new features introduced in Minecraft such a sound emitters.
+
+Disclaimer: No AI was used in the making of this update!!
+
+Chat Sounds and Commands configurations:
+- Add 'Matches' filter, which allows you to match chat messages/commands more precisely with a regex.
+- 'Starts With' and 'Ends With' filters ignore the message's/command's case now.
 
 Sound playing changes:
 - Add radius -3: Plays sound to all players in the world, but not globally.
@@ -27,16 +37,6 @@ World Time Triggers:
 - Fix issues that would make so the times would play to any world, ignoring the world main sections.
 - Made so world time triggers uses just one repeating task rather than one for every config world.
 
-WorldGuard/RedProtect/Regions Handler addons:
-- Due to the immense amount of variables a player can have for entering and leaving regions, these addons will now only convert the WorldGuard/RedProtect regions to PlayMoreSounds regions.
-- Since WorldGuard does not have a native region enter/leave event, I had to code them in by myself. WorldGuard Regions addon used to check each time a player moved if they were inside regions,
- then it would call Regions Handler addon to handle enter/leave/loop sounds. This lead to a few bugs and duplication of code that was already in base PlayMoreSounds, and because I had to use
- WorldGuard API and didn't have control of the code, I couldn't optimize completely how the events were handled. Plus, I had to add compatibility with every other addon that listened for region
- leave events, like NBS Song Player. So now, WorldGuard regions that you specify through a command will create a PlayMoreSounds region in the same location, allowing for the great optimization
- of PlayMoreSounds regions, the same way of listening when players are inside/outside regions (for "Wait ResourcePack load before playing sound on login"), and integration of other addons that
- want to play region sounds. The same applies for RedProtect addon (This one had the issue of not handling player login/logout, also RedProtect is really heavy on performance compared to PlayMoreSounds regions).
- - If you're still concerned about performance of PMS regions, tests show even when region isInside method is called 1000 times a tick, the performance is unnoticeable. (For real world performance, this is the same as the method being called for 1000 players in the server walking 20 blocks a second.)
-
 Sound Editing GUI:
 - You can now edit sounds using a GUI!
 - Use the command /pms edit to navigate through sounds.yml sounds and edit them.
@@ -47,8 +47,18 @@ Other Changes:
 - Player Ban will now be checked on PlayerKickEvent, rather than PlayerQuitEvent. Avoiding use of Player#isBanned everytime a player leaves the server, removing the lag.
 - Swap Hands will no longer play if the swapped items are the same.
 - last_damage and killer_uuid namespaced keys will be removed on PlayerDeathEvent, rather than PlayerRespawnEvent. This makes so the keys are removed more consistently, where before they could be saved on player NBT data forever.
+- Rewritten update checker logic.
+- Several configuration files had their initial documentation updated, if you restore one of them you will get the new documentation.
 
 Fixes:
 - Fix log sounds dev option giving an error when the entity making a sound is null.
 - Fix addons inventory not being able to be open after an error.
 - Fix addons inventory giving key not found when informing the user that the latest addons are unsupported, and the addons made for the current PlayMoreSounds version will be downloaded.
+
+What to expect of 6.0:
+- Complete rewrite of the plugin.
+- Cooldown setting for sounds.
+- Random setting for sounds.
+- Sound emitters support (the sound will follow the player around when they move).
+- Huge performance improvements.
+- Removal of PlayMoreSounds regions, in favor of plugin-specific regions.

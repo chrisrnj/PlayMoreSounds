@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,7 +18,7 @@
 
 package com.epicnicity322.playmoresounds.bukkit.command;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.epicpluginlib.core.util.StringUtils;
 import com.epicnicity322.playmoresounds.bukkit.sound.SoundManager;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -28,6 +28,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin.lang;
 
 public final class CommandUtils {
     // Lists useful for tab completion
@@ -49,16 +51,14 @@ public final class CommandUtils {
      * @return The targets get by name or null if an error occurred and a message was sent.
      */
     @Nullable
-    public static HashSet<Player> getTargets(@NotNull CommandSender sender, @NotNull String[] args, int targetPosition,
-                                             @NotNull String invalidArgsMsgToConsole, @NotNull String permissionOthers) {
+    public static HashSet<Player> getTargets(@NotNull CommandSender sender, @NotNull String[] args, int targetPosition, @NotNull String invalidArgsMsgToConsole, @NotNull String permissionOthers) {
         var targets = new HashSet<Player>();
-        var lang = PlayMoreSounds.getLanguage();
 
         if (args.length <= targetPosition) {
             if (sender instanceof Player player) {
                 targets.add(player);
             } else {
-                lang.send(sender, invalidArgsMsgToConsole);
+                lang().send(sender, invalidArgsMsgToConsole);
                 return null;
             }
         } else {
@@ -69,14 +69,14 @@ public final class CommandUtils {
                     if (sender.hasPermission(permissionOthers)) {
                         var online = Bukkit.getOnlinePlayers();
 
-                        if (online.size() == 0) {
-                            lang.send(sender, lang.get("General.Nobody Online"));
+                        if (online.isEmpty()) {
+                            lang().sendKey(sender, "General.Nobody Online");
                             return null;
                         } else {
                             targets.addAll(online);
                         }
                     } else {
-                        lang.send(sender, lang.get("General.No Permission"));
+                        lang().sendKey(sender, "General.No Permission");
                         return null;
                     }
                 }
@@ -85,7 +85,7 @@ public final class CommandUtils {
                     if (sender instanceof Player player) {
                         targets.add(player);
                     } else {
-                        lang.send(sender, lang.get("General.Not A Player"));
+                        lang().sendKey(sender, "General.Not A Player");
                         return null;
                     }
                 }
@@ -99,11 +99,11 @@ public final class CommandUtils {
                                 double radius = Double.parseDouble(number);
                                 targets.addAll(SoundManager.getInRange(radius, ((Player) sender).getLocation()));
                             } catch (NumberFormatException e) {
-                                lang.send(sender, lang.get("General.Not A Number"));
+                                lang().sendKey(sender, "General.Not A Number");
                                 return null;
                             }
                         } else {
-                            lang.send(sender, lang.get("General.Not A Player"));
+                            lang().sendKey(sender, "General.Not A Player");
                             return null;
                         }
                     } else {
@@ -113,7 +113,7 @@ public final class CommandUtils {
                             var player = Bukkit.getPlayer(name);
 
                             if (player == null) {
-                                lang.send(sender, lang.get("General.Player Not Found").replace("<player>", name));
+                                lang().send(sender, lang().get("General.Player Not Found").replace("<player>", name));
                                 return null;
                             }
 
@@ -127,13 +127,13 @@ public final class CommandUtils {
         if (targets.size() == 1) {
             if (targets.iterator().next() != sender) {
                 if (!sender.hasPermission(permissionOthers)) {
-                    lang.send(sender, lang.get("General.No Permission"));
+                    lang().sendKey(sender, "General.No Permission");
                     return null;
                 }
             }
         } else if (targets.size() > 1) {
             if (!sender.hasPermission(permissionOthers)) {
-                lang.send(sender, lang.get("General.No Permission"));
+                lang().sendKey(sender, "General.No Permission");
                 return null;
             }
         }
@@ -150,35 +150,16 @@ public final class CommandUtils {
      * @return The names of who is in the set.
      */
     public static String getWho(@NotNull Set<Player> players, @NotNull CommandSender sender) {
-        var lang = PlayMoreSounds.getLanguage();
 
         if (players.size() == 1) {
             Player theOne = players.iterator().next();
 
-            if (theOne == sender)
-                return lang.get("General.You");
-            else
-                return theOne.getName();
+            if (theOne == sender) return lang().get("General.You");
+            else return theOne.getName();
         }
 
-        if (players.containsAll(Bukkit.getOnlinePlayers()))
-            return lang.get("General.Everyone");
-
-        var names = new StringBuilder();
-        int count = 1;
-
-        for (var player : players) {
-            if (count == players.size())
-                names.append(player.getName());
-            else if (count == players.size() - 1)
-                names.append(player.getName()).append(", ").append(lang.get("General.And")).append(" ");
-            else
-                names.append(player.getName()).append(", ");
-
-            ++count;
-        }
-
-        return names.toString();
+        if (players.containsAll(Bukkit.getOnlinePlayers())) return lang().get("General.Everyone");
+        return StringUtils.listToString(players, lang(), Player::getName);
     }
 
     public static void addTargetTabCompletion(@NotNull ArrayList<String> possibleCompletions, @NotNull String argument, @NotNull CommandSender sender, @NotNull String permissionOthers) {
@@ -211,7 +192,7 @@ public final class CommandUtils {
     public static boolean parsePermission(@NotNull CommandSender sender, @NotNull String... permissions) {
         for (String permission : permissions) {
             if (!sender.hasPermission(permission)) {
-                PlayMoreSounds.getLanguage().send(sender, PlayMoreSounds.getLanguage().get("General.No Permission"));
+                lang().sendKey(sender, "General.No Permission");
                 return false;
             }
         }

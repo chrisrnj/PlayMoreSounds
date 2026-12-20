@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,8 +18,7 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.epicpluginlib.core.config.ConfigurationHolder;
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.epicpluginlib.core.scheduler.Scheduled;
 import com.epicnicity322.playmoresounds.bukkit.region.RegionManager;
 import com.epicnicity322.playmoresounds.bukkit.region.SoundRegion;
 import com.epicnicity322.playmoresounds.bukkit.region.events.RegionEnterEvent;
@@ -39,7 +38,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerMoveEvent;
-import org.bukkit.scheduler.BukkitRunnable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -48,15 +46,14 @@ import java.util.HashSet;
 import java.util.UUID;
 
 public final class OnPlayerMove implements Listener {
-    private static final @NotNull ConfigurationHolder biomes = Configurations.BIOMES.getConfigurationHolder();
-    private static final @NotNull HashMap<UUID, BukkitRunnable> biomesInLoop = new HashMap<>();
+    private static final @NotNull HashMap<UUID, Scheduled> biomesInLoop = new HashMap<>();
     private static final @NotNull HashMap<String, HashSet<String>> soundsToStop = new HashMap<>();
 
-    static {
-        PlayMoreSounds.onDisable(() -> biomesInLoop.entrySet().removeIf(entry -> {
+    public static void unload() {
+        biomesInLoop.entrySet().removeIf(entry -> {
             entry.getValue().cancel();
             return true;
-        }));
+        });
     }
 
     static void callRegionEnterLeaveEvents(@Nullable Cancellable event, @NotNull Player player, @NotNull Location from, @NotNull Location to) {
@@ -82,7 +79,7 @@ public final class OnPlayerMove implements Listener {
 
     static void checkBiomeEnterLeaveSounds(@Nullable Cancellable cancellable, @NotNull Player player, @NotNull Location from, @NotNull Location to, boolean checkDifferent) {
         // Playing sounds for biomes.yml.
-        Configuration biomesConfiguration = biomes.getConfiguration();
+        Configuration biomesConfiguration = Configurations.BIOMES.config();
 
         if (biomesConfiguration.contains(from.getWorld().getName()) || !biomesInLoop.isEmpty()) {
             Biome fromBiome = from.getBlock().getBiome();
@@ -122,7 +119,7 @@ public final class OnPlayerMove implements Listener {
                         long period = loop.getNumber("Period").orElse(0).longValue();
 
                         biomesInLoop.put(key, loopSound.playInLoop(player, player::getLocation, delay, period, () -> {
-                            Configuration updatedBiomes = biomes.getConfiguration();
+                            Configuration updatedBiomes = Configurations.BIOMES.config();
 
                             return player.getLocation().getBlock().getBiome() != toBiome
                                     || !updatedBiomes.getBoolean(loop.getPath() + ".Enabled").orElse(false)

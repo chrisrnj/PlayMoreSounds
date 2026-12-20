@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -115,7 +115,7 @@ public class PMSAddon {
     }
 
     /**
-     * @return If the object is an addon and if has the same jar path as this.
+     * @return If the object is an addon and if it has the same jar path as this.
      */
     @Override
     public boolean equals(Object otherAddon) {

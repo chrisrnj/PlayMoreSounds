@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,7 +18,7 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import com.epicnicity322.playmoresounds.bukkit.sound.PlayableRichSound;
 import com.epicnicity322.playmoresounds.core.config.Configurations;
 import com.epicnicity322.yamlhandler.ConfigurationSection;
@@ -35,7 +35,7 @@ import java.util.Map;
 public final class OnPlayerGameModeChange extends PMSListener {
     private final @NotNull HashMap<String, PlayableRichSound> specificGameModes = new HashMap<>();
 
-    public OnPlayerGameModeChange(@NotNull PlayMoreSounds plugin) {
+    public OnPlayerGameModeChange(@NotNull PlayMoreSoundsPlugin plugin) {
         super(plugin);
     }
 
@@ -48,8 +48,8 @@ public final class OnPlayerGameModeChange extends PMSListener {
     public void load() {
         specificGameModes.clear();
 
-        var sounds = Configurations.SOUNDS.getConfigurationHolder().getConfiguration();
-        var gameModes = Configurations.GAME_MODES.getConfigurationHolder().getConfiguration();
+        var sounds = Configurations.SOUNDS.config();
+        var gameModes = Configurations.GAME_MODES.config();
 
         for (Map.Entry<String, Object> gameMode : gameModes.getNodes().entrySet()) {
             if (gameMode.getValue() instanceof ConfigurationSection gameModeSection) {

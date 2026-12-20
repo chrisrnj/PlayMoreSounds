@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -19,7 +19,6 @@
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
 import com.epicnicity322.epicpluginlib.core.util.ObjectUtils;
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
 import com.epicnicity322.playmoresounds.bukkit.region.RegionManager;
 import com.epicnicity322.playmoresounds.bukkit.region.SoundRegion;
 import org.bukkit.Location;
@@ -35,6 +34,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.HashMap;
 import java.util.Objects;
 import java.util.UUID;
+
+import static com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin.lang;
 
 public final class OnPlayerInteract implements Listener {
     private static final @NotNull HashMap<UUID, Location[]> selectedDiagonals = new HashMap<>();
@@ -83,7 +84,6 @@ public final class OnPlayerInteract implements Listener {
 
         if (item == null || !item.isSimilar(RegionManager.getWand())) return;
 
-        var lang = PlayMoreSounds.getLanguage();
         UUID uuid = player.getUniqueId();
         Location clicked = event.getClickedBlock().getLocation();
 
@@ -93,7 +93,7 @@ public final class OnPlayerInteract implements Listener {
         if (!player.hasPermission("playmoresounds.region.select.overlap")) {
             for (SoundRegion region : RegionManager.getRegions()) {
                 if (!Objects.equals(region.getCreator(), uuid) && region.isInside(clicked)) {
-                    lang.send(player, lang.get("Region.Select.Error.Overlap"));
+                    lang().sendKey(player, "Region.Select.Error.Overlap");
                     return;
                 }
             }
@@ -108,7 +108,7 @@ public final class OnPlayerInteract implements Listener {
 
         if (!Objects.equals(diagonals[i], clicked)) {
             diagonals[i] = clicked;
-            lang.send(player, lang.get("Region.Set.Select.Position." + (i == 0 ? "First" : "Second"))
+            lang().send(player, lang().get("Region.Set.Select.Position." + (i == 0 ? "First" : "Second"))
                     .replace("<w>", clicked.getWorld().getName())
                     .replace("<x>", Integer.toString(clicked.getBlockX()))
                     .replace("<y>", Integer.toString(clicked.getBlockY()))

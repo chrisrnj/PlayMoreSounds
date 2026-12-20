@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -19,12 +19,12 @@
 package com.epicnicity322.playmoresounds.core.addons;
 
 import com.epicnicity322.epicpluginlib.core.EpicPluginLib;
-import com.epicnicity322.epicpluginlib.core.tools.Version;
 import com.epicnicity322.playmoresounds.core.PlayMoreSoundsVersion;
 import com.epicnicity322.playmoresounds.core.addons.exceptions.InvalidAddonException;
 import com.epicnicity322.yamlhandler.Configuration;
 import com.epicnicity322.yamlhandler.YamlConfigurationLoader;
 import com.epicnicity322.yamlhandler.exceptions.InvalidConfigurationException;
+import org.apache.maven.artifact.versioning.ComparableVersion;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -55,8 +55,8 @@ public class AddonDescription {
     private final @NotNull String description;
     private final @NotNull String mainClass;
     private final @NotNull String name;
-    private final @NotNull Version apiVersion;
-    private final @NotNull Version version;
+    private final @NotNull ComparableVersion apiVersion;
+    private final @NotNull ComparableVersion version;
 
     protected AddonDescription(@NotNull Path jar) throws IOException, InvalidAddonException {
         this.jar = jar;
@@ -85,13 +85,12 @@ public class AddonDescription {
                 } else {
                     Supplier<InvalidAddonException> noMainClass = () -> new InvalidAddonException("The addon '" + name + "' does not contain 'Main Class' property in description.");
 
-                    switch (EpicPluginLib.Platform.getPlatform()) {
-                        case BUKKIT ->
-                                this.mainClass = description.getString("Bukkit Main Class").orElseThrow(noMainClass);
-                        case SPONGE ->
-                                this.mainClass = description.getString("Sponge Main Class").orElseThrow(noMainClass);
-                        default ->
-                                throw new UnsupportedOperationException("PlayMoreSounds is running on an unsupported platform and the addon '" + name + "' has not specified a general 'Main Class' property in description.");
+                    if (EpicPluginLib.Platform.current() == EpicPluginLib.Platform.BUKKIT) {
+                        this.mainClass = description.getString("Bukkit Main Class").orElseThrow(noMainClass);
+                    } else if (EpicPluginLib.Platform.current() == EpicPluginLib.Platform.SPONGE) {
+                        this.mainClass = description.getString("Sponge Main Class").orElseThrow(noMainClass);
+                    } else {
+                        throw new UnsupportedOperationException("PlayMoreSounds is running on an unsupported platform and the addon '" + name + "' has not specified a general 'Main Class' property in description.");
                     }
                 }
 
@@ -106,13 +105,13 @@ public class AddonDescription {
                 else this.startTime = StartTime.SERVER_LOAD_COMPLETE;
 
                 try {
-                    version = new Version(description.getString("Version").orElse("1.0"));
+                    version = new ComparableVersion(description.getString("Version").orElse("1.0"));
                 } catch (IllegalArgumentException ex) {
                     throw new InvalidAddonException("The addon '" + name + "' has an invalid version defined for Version key.", ex);
                 }
 
                 try {
-                    apiVersion = new Version(description.getString("Api Version").orElse(PlayMoreSoundsVersion.version));
+                    apiVersion = new ComparableVersion(description.getString("Api Version").orElse(PlayMoreSoundsVersion.VERSION_STRING));
                 } catch (IllegalArgumentException ex) {
                     throw new InvalidAddonException("The addon '" + name + "' has an invalid version defined for Api Version key.", ex);
                 }
@@ -204,11 +203,11 @@ public class AddonDescription {
         return name;
     }
 
-    public @NotNull Version getApiVersion() {
+    public @NotNull ComparableVersion getApiVersion() {
         return apiVersion;
     }
 
-    public @NotNull Version getVersion() {
+    public @NotNull ComparableVersion getVersion() {
         return version;
     }
 

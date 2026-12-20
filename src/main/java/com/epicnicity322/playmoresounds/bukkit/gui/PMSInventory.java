@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,6 +18,7 @@
 
 package com.epicnicity322.playmoresounds.bukkit.gui;
 
+import com.epicnicity322.epicpluginlib.bukkit.util.InventoryUtils;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
@@ -27,9 +28,11 @@ import java.util.HashMap;
 import java.util.function.Consumer;
 
 public interface PMSInventory {
-    @NotNull Inventory getInventory();
+    @NotNull Inventory inventory();
 
-    @NotNull HashMap<Integer, Consumer<InventoryClickEvent>> getButtons();
+    @NotNull HashMap<Integer, Consumer<InventoryClickEvent>> buttons();
 
-    void openInventory(@NotNull HumanEntity humanEntity);
+    default void open(@NotNull HumanEntity humanEntity) {
+        InventoryUtils.openInventory(inventory(), buttons(), humanEntity);
+    }
 }

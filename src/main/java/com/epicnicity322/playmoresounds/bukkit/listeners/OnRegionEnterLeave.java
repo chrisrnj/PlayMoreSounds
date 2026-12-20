@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,7 +18,8 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.epicpluginlib.core.scheduler.Scheduled;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import com.epicnicity322.playmoresounds.bukkit.region.RegionManager;
 import com.epicnicity322.playmoresounds.bukkit.region.SoundRegion;
 import com.epicnicity322.playmoresounds.bukkit.region.events.RegionEnterEvent;
@@ -32,7 +33,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
-import org.bukkit.scheduler.BukkitRunnable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -41,11 +41,11 @@ import java.util.HashSet;
 import java.util.UUID;
 
 public final class OnRegionEnterLeave extends PMSListener {
-    private @Nullable HashMap<String, BukkitRunnable> loopingRegions;
+    private @Nullable HashMap<String, Scheduled> loopingRegions;
     private @Nullable PlayableRichSound regionEnterSound;
     private @Nullable PlayableRichSound regionLeaveSound;
 
-    public OnRegionEnterLeave(@NotNull PlayMoreSounds plugin) {
+    public OnRegionEnterLeave(@NotNull PlayMoreSoundsPlugin plugin) {
         super(plugin);
     }
 
@@ -56,7 +56,7 @@ public final class OnRegionEnterLeave extends PMSListener {
 
     @Override
     public void load() {
-        var sounds = Configurations.SOUNDS.getConfigurationHolder().getConfiguration();
+        var sounds = Configurations.SOUNDS.config();
 
         regionEnterSound = getRichSound(sounds.getConfigurationSection("Region Enter"));
         regionLeaveSound = getRichSound(sounds.getConfigurationSection("Region Leave"));
@@ -86,20 +86,19 @@ public final class OnRegionEnterLeave extends PMSListener {
 
             if (loopingRegions == null) loopingRegions = new HashMap<>();
 
-            BukkitRunnable previousRunnable = loopingRegions.put(loopKey, loopSound.playInLoop(player, player::getLocation,
-                    delay, period, () -> {
-                        for (var currentRegion : RegionManager.getRegions()) {
-                            if (currentRegion.getId().equals(regionId)) {
-                                // Break only if sound has changed or if player is no longer inside region.
-                                return !currentRegion.isInside(player.getLocation()) || !loopSound.equals(currentRegion.getLoopSound());
-                            }
-                        }
+            Scheduled previousRunnable = loopingRegions.put(loopKey, loopSound.playInLoop(player, player::getLocation, delay, period, () -> {
+                for (var currentRegion : RegionManager.getRegions()) {
+                    if (currentRegion.getId().equals(regionId)) {
+                        // Break only if sound has changed or if player is no longer inside region.
+                        return !currentRegion.isInside(player.getLocation()) || !loopSound.equals(currentRegion.getLoopSound());
+                    }
+                }
 
-                        // Break if region is not found on the loop.
-                        return true;
-                    }));
+                // Break if region is not found on the loop.
+                return true;
+            }));
 
-            if (previousRunnable != null && !previousRunnable.isCancelled()) previousRunnable.cancel();
+            if (previousRunnable != null && !previousRunnable.done()) previousRunnable.cancel();
             if (loopSection.getBoolean("Prevent Default Sound").orElse(false)) playDefaultSound = false;
         }
 
@@ -127,9 +126,9 @@ public final class OnRegionEnterLeave extends PMSListener {
         // If the player is online and the event is cancelled, it means the player didn't actually leave the region through move event.
         if (!online || !event.isCancelled()) {
             String loopKey = player.getUniqueId() + ";" + region.getId();
-            BukkitRunnable loopingRunnable = loopingRegions == null ? null : loopingRegions.remove(loopKey);
+            Scheduled loopingRunnable = loopingRegions == null ? null : loopingRegions.remove(loopKey);
 
-            if (loopingRunnable != null && !loopingRunnable.isCancelled()) loopingRunnable.cancel();
+            if (loopingRunnable != null && !loopingRunnable.done()) loopingRunnable.cancel();
 
             // Avoiding the hassle of stopping the sound in case the player is offline.
             if (online) {

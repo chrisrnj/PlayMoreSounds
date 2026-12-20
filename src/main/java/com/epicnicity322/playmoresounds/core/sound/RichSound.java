@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -196,13 +196,12 @@ public abstract class RichSound<T extends Sound> {
         return enabled == that.enabled
                 && cancellable == that.cancellable
                 && name.equals(that.name)
-                && Objects.equals(section, that.section)
                 && childSounds.equals(that.childSounds);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, section, enabled, cancellable, childSounds);
+        return Objects.hash(name, enabled, cancellable, childSounds);
     }
 
     @Override

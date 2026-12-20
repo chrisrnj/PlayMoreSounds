@@ -116,7 +116,6 @@ public final class CustomDiscs extends PMSAddon {
     private static final @NotNull HashMap<String, ItemStack> customDiscs = new HashMap<>();
     private static final @NotNull HashMap<ItemStack, PlayableRichSound> customDiscsSounds = new HashMap<>();
     private static final @NotNull NamespacedKey customDiscNBT = new NamespacedKey(PlayMoreSounds.getInstance(), "customdisc");
-    private static boolean NBS_SONG_PLAYER = false;
     private static final @NotNull Listener listener = new Listener() {
         @EventHandler(priority = EventPriority.NORMAL)
         public void onPlayerInteract(PlayerInteractEvent event) {
@@ -186,6 +185,7 @@ public final class CustomDiscs extends PMSAddon {
             }
         }
     };
+    private static boolean NBS_SONG_PLAYER = false;
 
     public static void reload() {
         if (!VersionUtils.hasPersistentData())

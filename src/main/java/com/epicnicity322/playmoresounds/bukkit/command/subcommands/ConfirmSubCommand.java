@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -22,14 +22,16 @@ import com.epicnicity322.epicpluginlib.bukkit.command.Command;
 import com.epicnicity322.epicpluginlib.bukkit.command.CommandRunnable;
 import com.epicnicity322.epicpluginlib.core.logger.ConsoleLogger;
 import com.epicnicity322.epicpluginlib.core.util.StringUtils;
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
-import com.epicnicity322.playmoresounds.core.PlayMoreSoundsCore;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+
+import static com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin.lang;
+import static com.epicnicity322.playmoresounds.core.PlayMoreSounds.errorHandler;
+import static com.epicnicity322.playmoresounds.core.PlayMoreSounds.logger;
 
 public final class ConfirmSubCommand extends Command implements Helpable {
     static @Nullable HashMap<UUID, LinkedHashMap<Runnable, String>> pendingConfirmations;
@@ -64,7 +66,7 @@ public final class ConfirmSubCommand extends Command implements Helpable {
 
     @Override
     public @NotNull CommandRunnable onHelp() {
-        return (label, sender, args) -> PlayMoreSounds.getLanguage().send(sender, false, PlayMoreSounds.getLanguage().get("Help.Confirm").replace("<label>", label));
+        return (label, sender, args) -> lang().send(sender, false, lang().get("Help.Confirm").replace("<label>", label));
     }
 
     @Override
@@ -73,23 +75,22 @@ public final class ConfirmSubCommand extends Command implements Helpable {
     }
 
     @Override
-    public @Nullable String getPermission() {
+    public @NotNull String getPermission() {
         return "playmoresounds.confirm";
     }
 
     @Override
-    protected @Nullable CommandRunnable getNoPermissionRunnable() {
-        return (label, sender, args) -> PlayMoreSounds.getLanguage().send(sender, PlayMoreSounds.getLanguage().get("General.No Permission"));
+    protected @NotNull CommandRunnable getNoPermissionRunnable() {
+        return (label, sender, args) -> lang().sendKey(sender, "General.No Permission");
     }
 
     @Override
     public void run(@NotNull String label, @NotNull CommandSender sender, @NotNull String[] args) {
-        var lang = PlayMoreSounds.getLanguage();
         LinkedHashMap<Runnable, String> confirmations;
         UUID uuid = sender instanceof Player player ? player.getUniqueId() : null;
 
         if (pendingConfirmations == null || (confirmations = pendingConfirmations.get(uuid)) == null || confirmations.isEmpty()) {
-            lang.send(sender, lang.get("Confirm.Error.Nothing Pending"));
+            lang().send(sender, lang().get("Confirm.Error.Nothing Pending"));
             return;
         }
 
@@ -97,10 +98,10 @@ public final class ConfirmSubCommand extends Command implements Helpable {
 
         if (args.length > 1) {
             if (args[1].equalsIgnoreCase("list")) {
-                lang.send(sender, lang.get("Confirm.List.Header"));
+                lang().send(sender, lang().get("Confirm.List.Header"));
 
                 for (Map.Entry<Runnable, String> confirmation : confirmations.entrySet())
-                    lang.send(sender, false, lang.get("Confirm.List.Confirmation").replace("<id>", Integer.toString(id++))
+                    lang().send(sender, false, lang().get("Confirm.List.Confirmation").replace("<id>", Integer.toString(id++))
                             .replace("<description>", confirmation.getValue()));
 
                 return;
@@ -108,18 +109,18 @@ public final class ConfirmSubCommand extends Command implements Helpable {
                 try {
                     id = Integer.parseInt(args[1]);
                 } catch (NumberFormatException e) {
-                    lang.send(sender, lang.get("General.Not A Number").replace("<number>", args[1]));
+                    lang().send(sender, lang().get("General.Not A Number").replace("<number>", args[1]));
                 }
             } else {
-                lang.send(sender, lang.get("General.Invalid Arguments")
+                lang().send(sender, lang().get("General.Invalid Arguments")
                         .replace("<label>", label).replace("<label2>", args[0])
-                        .replace("<args>", "[list|<" + lang.get("General.Id") + ">]"));
+                        .replace("<args>", "[list|<" + lang().get("General.Id") + ">]"));
                 return;
             }
         }
 
         if (id < 0) {
-            lang.send(sender, lang.get("Confirm.Error.Not Found").replace("<id>", args[1]).replace("<label>", label));
+            lang().send(sender, lang().get("Confirm.Error.Not Found").replace("<id>", args[1]).replace("<label>", label));
             return;
         }
 
@@ -133,14 +134,14 @@ public final class ConfirmSubCommand extends Command implements Helpable {
                 try {
                     r.run();
                 } catch (Throwable t) {
-                    PlayMoreSounds.getConsoleLogger().log("Something went wrong when trying to confirm \"" + desc + "\" for " + uuid + ".", ConsoleLogger.Level.WARN);
-                    PlayMoreSoundsCore.getErrorHandler().report(t, "Confirm Description: \"" + desc + "\"\nOn Confirm for " + uuid + " Error:");
+                    logger().log("Something went wrong when trying to confirm \"" + desc + "\" for " + uuid + ".", ConsoleLogger.Level.WARN);
+                    errorHandler().handle(t, "Confirm Description: \"" + desc + "\"\nOn Confirm for " + uuid + " Error:");
                 }
                 confirmations.remove(r);
                 return;
             }
         }
 
-        lang.send(sender, lang.get("Confirm.Error.Not Found").replace("<id>", args[1]).replace("<label>", label));
+        lang().send(sender, lang().get("Confirm.Error.Not Found").replace("<id>", args[1]).replace("<label>", label));
     }
 }

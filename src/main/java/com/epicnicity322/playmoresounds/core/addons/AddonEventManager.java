@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,12 +18,14 @@
 
 package com.epicnicity322.playmoresounds.core.addons;
 
-import com.epicnicity322.epicpluginlib.core.logger.ConsoleLogger;
-import com.epicnicity322.playmoresounds.core.PlayMoreSoundsCore;
+import com.epicnicity322.epicpluginlib.core.logger.ErrorReport;
 import com.epicnicity322.playmoresounds.core.addons.events.AddonLoadUnloadEvent;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashSet;
+
+import static com.epicnicity322.playmoresounds.core.PlayMoreSounds.errorHandler;
+import static com.epicnicity322.playmoresounds.core.PlayMoreSounds.logger;
 
 public final class AddonEventManager {
     private static final @NotNull HashSet<AddonLoadUnloadEvent> registeredLoadUnloadEvents = new HashSet<>();
@@ -49,13 +51,14 @@ public final class AddonEventManager {
         registeredLoadUnloadEvents.remove(event);
     }
 
-    static void callLoadUnloadEvent(PMSAddon addon, ConsoleLogger<?> logger) {
+    static void callLoadUnloadEvent(PMSAddon addon) {
+        ErrorReport report = errorHandler();
         for (AddonLoadUnloadEvent event : registeredLoadUnloadEvents)
             try {
                 event.onLoadUnload(addon);
             } catch (Throwable t) {
-                logger.log("&eException while calling addon load unload event: " + t.getMessage());
-                PlayMoreSoundsCore.getErrorHandler().report(t, "Call addon load unload event exception:");
+                logger().log("&eException while calling addon load unload event: " + t.getMessage());
+                report = report.handle(t, "Call addon load unload event exception:");
             }
     }
 }

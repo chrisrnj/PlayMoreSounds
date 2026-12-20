@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,9 +18,10 @@
 
 package com.epicnicity322.playmoresounds.bukkit.sound;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.epicpluginlib.core.scheduler.Scheduled;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
+import com.epicnicity322.playmoresounds.core.PlayMoreSounds;
 import com.epicnicity322.playmoresounds.core.sound.SoundOptions;
-import com.epicnicity322.playmoresounds.core.sound.SoundType;
 import com.epicnicity322.playmoresounds.core.util.PMSHelper;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -31,66 +32,18 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 public final class SoundManager {
-    private static final @NotNull HashMap<UUID, Boolean> soundStateCache = new HashMap<>();
-    private static NamespacedKey soundState;
+    private static final @NotNull Map<UUID, Boolean> soundStateCache = new ConcurrentHashMap<>();
+    private final @NotNull NamespacedKey soundState;
 
-    private SoundManager() {
-    }
-
-    /**
-     * Enables or Disables sounds of a {@link Player}.
-     * <p>
-     * Sounds that have the option {@link SoundOptions#ignoresDisabled()} will be played anyway.
-     *
-     * @param player The player to toggle the sounds.
-     * @param state  The state of sounds: Enabled or Disabled.
-     * @throws IllegalStateException If PlayMoreSounds is not instantiated yet.
-     */
-    public static void toggleSoundsState(@NotNull Player player, boolean state) {
-        var uuid = player.getUniqueId();
-
-        soundStateCache.put(uuid, state);
-
-        if (soundState == null) {
-            if (PlayMoreSounds.getInstance() == null)
-                throw new IllegalStateException("PlayMoreSounds must be loaded to use this method.");
-
-            soundState = new NamespacedKey(PlayMoreSounds.getInstance(), "sound_state");
-        }
-
-        player.getPersistentDataContainer().set(soundState, PersistentDataType.INTEGER, state ? 1 : 0);
-    }
-
-    /**
-     * Gets sounds state of a {@link Player}, if they are enabled or disabled.
-     *
-     * @param player The player to get the state.
-     * @return If sounds are enabled or disabled for this player.
-     * @throws IllegalStateException If PlayMoreSounds is not instantiated yet.
-     */
-    public static boolean getSoundsState(@NotNull Player player) {
-        var uuid = player.getUniqueId();
-        Boolean state = soundStateCache.get(uuid);
-
-        if (state == null) {
-            if (soundState == null) {
-                if (PlayMoreSounds.getInstance() == null)
-                    throw new IllegalStateException("PlayMoreSounds must be loaded to use this method.");
-
-                soundState = new NamespacedKey(PlayMoreSounds.getInstance(), "sound_state");
-            }
-
-            boolean persistentState = player.getPersistentDataContainer().getOrDefault(soundState, PersistentDataType.INTEGER, 1) == 1;
-            soundStateCache.put(uuid, persistentState);
-            return persistentState;
-        } else {
-            return state;
-        }
+    public SoundManager(@NotNull PlayMoreSoundsPlugin plugin) {
+        this.soundState = new NamespacedKey(plugin, "sound_state");
     }
 
     /**
@@ -104,24 +57,17 @@ public final class SoundManager {
      * @throws IllegalStateException If PlayMoreSounds was not instantiated by bukkit yet.
      */
     public static void stopSounds(@NotNull Player player, @Nullable HashSet<String> sounds, long delay) {
-        if (PlayMoreSounds.getInstance() == null)
-            throw new IllegalStateException("PlayMoreSounds is not loaded.");
+        if (sounds != null) sounds.removeIf(sound -> !PMSHelper.isNamespacedKey(sound));
 
-        if (sounds != null)
-            sounds.removeIf(sound -> !PMSHelper.isNamespacedKey(sound));
-
-        Runnable stopper = () -> {
-            if (sounds == null)
-                for (SoundType toStop : SoundType.getPresentSoundTypes())
-                    // Sounds of #getSoundTypes() are always present.
-                    player.stopSound(toStop.getSound().orElse(""));
-            else
-                for (String sound : sounds)
-                    player.stopSound(sound);
+        Consumer<Scheduled> stopper = _ -> {
+            if (sounds == null) {
+                player.stopAllSounds();
+            } else for (String sound : sounds)
+                player.stopSound(sound);
         };
 
-        if (delay <= 0) stopper.run();
-        else Bukkit.getScheduler().runTaskLater(PlayMoreSounds.getInstance(), stopper, delay);
+        if (delay <= 0) stopper.accept(null);
+        else PlayMoreSounds.taskFactory().entity().delayed(player, delay, stopper, null);
     }
 
     /**
@@ -165,5 +111,41 @@ public final class SoundManager {
 
     private static double square(double value) {
         return value * value;
+    }
+
+    /**
+     * Enables or Disables sounds of a {@link Player}.
+     * <p>
+     * Sounds that have the option {@link SoundOptions#ignoresDisabled()} will be played anyway.
+     *
+     * @param player The player to toggle the sounds.
+     * @param state  The state of sounds: Enabled or Disabled.
+     * @throws IllegalStateException If PlayMoreSounds is not instantiated yet.
+     */
+    public void toggleSoundsState(@NotNull Player player, boolean state) {
+        var uuid = player.getUniqueId();
+
+        soundStateCache.put(uuid, state);
+        player.getPersistentDataContainer().set(soundState, PersistentDataType.INTEGER, state ? 1 : 0);
+    }
+
+    /**
+     * Gets sounds state of a {@link Player}, if they are enabled or disabled.
+     *
+     * @param player The player to get the state.
+     * @return If sounds are enabled or disabled for this player.
+     * @throws IllegalStateException If PlayMoreSounds is not instantiated yet.
+     */
+    public boolean getSoundsState(@NotNull Player player) {
+        var uuid = player.getUniqueId();
+        Boolean state = soundStateCache.get(uuid);
+
+        if (state == null) {
+            boolean persistentState = player.getPersistentDataContainer().getOrDefault(soundState, PersistentDataType.INTEGER, 1) == 1;
+            soundStateCache.put(uuid, persistentState);
+            return persistentState;
+        } else {
+            return state;
+        }
     }
 }

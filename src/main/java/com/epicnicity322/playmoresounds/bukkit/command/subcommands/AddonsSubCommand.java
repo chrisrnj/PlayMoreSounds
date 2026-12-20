@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,7 +21,7 @@ package com.epicnicity322.playmoresounds.bukkit.command.subcommands;
 import com.epicnicity322.epicpluginlib.bukkit.command.Command;
 import com.epicnicity322.epicpluginlib.bukkit.command.CommandRunnable;
 import com.epicnicity322.epicpluginlib.bukkit.lang.MessageSender;
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import com.epicnicity322.playmoresounds.bukkit.gui.inventories.AddonsInventory;
 import com.epicnicity322.playmoresounds.bukkit.util.UniqueRunnable;
 import com.epicnicity322.playmoresounds.core.addons.PMSAddon;
@@ -36,6 +36,8 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin.lang;
+
 public final class AddonsSubCommand extends Command implements Helpable {
     public static final @NotNull HashSet<PMSAddon> ADDONS_TO_UNINSTALL = new HashSet<>();
     static final @NotNull AtomicBoolean experimentalCommands = new AtomicBoolean(false);
@@ -47,106 +49,104 @@ public final class AddonsSubCommand extends Command implements Helpable {
     }
 
     @Override
-    public @Nullable String[] getAliases() {
+    public @NotNull String[] getAliases() {
         return new String[]{"addon"};
     }
 
     @Override
-    public @Nullable String getPermission() {
+    public @NotNull String getPermission() {
         return "playmoresounds.addons";
     }
 
     @Override
-    protected @Nullable CommandRunnable getNoPermissionRunnable() {
-        return (label, sender, args) -> PlayMoreSounds.getLanguage().send(sender, PlayMoreSounds.getLanguage().get("General.No Permission"));
+    protected @NotNull CommandRunnable getNoPermissionRunnable() {
+        return (label, sender, args) -> lang().sendKey(sender, "General.No Permission");
     }
 
     @Override
     public @NotNull CommandRunnable onHelp() {
-        return (label, sender, args) -> PlayMoreSounds.getLanguage().send(sender, false, PlayMoreSounds.getLanguage().get("Help.Addons").replace("<label>", label));
+        return (label, sender, args) -> lang().send(sender, false, lang().get("Help.Addons").replace("<label>", label));
     }
 
     @Override
     public void run(@NotNull String label, @NotNull CommandSender sender, @NotNull String[] args) {
-        var lang = PlayMoreSounds.getLanguage();
-
         if (args.length > 1) {
             switch (args[1].toLowerCase(Locale.ROOT)) {
                 case "list":
                     if (!sender.hasPermission("playmoresounds.addons.list")) {
-                        lang.send(sender, lang.get("General.No Permission"));
+                        lang().send(sender, lang().get("General.No Permission"));
                         return;
                     }
-                    HashSet<PMSAddon> addons = PlayMoreSounds.getAddonManager().getAddons();
+                    HashSet<PMSAddon> addons = PlayMoreSoundsPlugin.addonManager().getAddons();
                     if (addons.isEmpty()) return;
-                    lang.send(sender, lang.get("Addons.List.Header"));
+                    lang().send(sender, lang().get("Addons.List.Header"));
                     var data = new StringBuilder();
                     int count = 0;
                     for (PMSAddon addon : addons) {
                         data.append(addon.isLoaded() ? "&a" : "&c").append(addon.getDescription().getName());
 
                         if (++count != addons.size()) {
-                            data.append(lang.get("Addons.List.Separator", "&f, "));
+                            data.append(lang().get("Addons.List.Separator"));
                         }
                     }
-                    lang.send(sender, false, data.toString());
+                    lang().send(sender, false, data.toString());
 
                 case "uninstall":
                     if (!sender.hasPermission("playmoresounds.addons.uninstall")) {
-                        lang.send(sender, lang.get("General.No Permission"));
+                        lang().send(sender, lang().get("General.No Permission"));
                         return;
                     }
                     if (args.length < 3) {
-                        lang.send(sender, lang.get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", "uninstall <addon>"));
+                        lang().send(sender, lang().get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", "uninstall <addon>"));
                         return;
                     }
-                    uninstall(lang, label, sender, args);
+                    uninstall(lang(), label, sender, args);
                     break;
                 case "stop":
                     if (experimentalCommands.get()) {
                         if (!sender.hasPermission("playmoresounds.addons.stop")) {
-                            lang.send(sender, lang.get("General.No Permission"));
+                            lang().send(sender, lang().get("General.No Permission"));
                             return;
                         }
                         if (args.length < 3) {
-                            lang.send(sender, lang.get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", "stop <addon>"));
+                            lang().send(sender, lang().get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", "stop <addon>"));
                             return;
                         }
 
-                        stopOrStart(true, lang, label, sender, args);
+                        stopOrStart(true, lang(), label, sender, args);
                         break;
                     }
                 case "start":
                     if (experimentalCommands.get()) {
                         if (!sender.hasPermission("playmoresounds.addons.start")) {
-                            lang.send(sender, lang.get("General.No Permission"));
+                            lang().send(sender, lang().get("General.No Permission"));
                             return;
                         }
                         if (args.length < 3) {
-                            lang.send(sender, lang.get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", "start <addon>"));
+                            lang().send(sender, lang().get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", "start <addon>"));
                             return;
                         }
 
-                        stopOrStart(false, lang, label, sender, args);
+                        stopOrStart(false, lang(), label, sender, args);
                         break;
                     }
                 default:
-                    lang.send(sender, lang.get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", "<list|uninstall>"));
+                    lang().send(sender, lang().get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", "<list|uninstall>"));
             }
 
             return;
         }
 
         if (!(sender instanceof HumanEntity)) {
-            lang.send(sender, lang.get("General.Not A Player"));
+            lang().send(sender, lang().get("General.Not A Player"));
             return;
         }
         if (!sender.hasPermission("playmoresounds.addons.inventory")) {
-            lang.send(sender, lang.get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", "<list|uninstall>"));
+            lang().send(sender, lang().get("General.Invalid Arguments").replace("<label>", label).replace("<label2>", args[0]).replace("<args>", "<list|uninstall>"));
             return;
         }
 
-        new AddonsInventory().openInventory((HumanEntity) sender);
+        new AddonsInventory().open((HumanEntity) sender);
     }
 
     private String join(String[] args) {
@@ -166,7 +166,7 @@ public final class AddonsSubCommand extends Command implements Helpable {
         } else {
             PMSAddon addon = null;
 
-            for (var a : PlayMoreSounds.getAddonManager().getAddons()) {
+            for (var a : PlayMoreSoundsPlugin.addonManager().getAddons()) {
                 if (a.getDescription().getName().equals(addonName)) {
                     addon = a;
                     break;
@@ -180,14 +180,14 @@ public final class AddonsSubCommand extends Command implements Helpable {
 
             if (uninstallConfirmationUUIDs == null) uninstallConfirmationUUIDs = new HashMap<>();
 
-            UUID uuid = uninstallConfirmationUUIDs.computeIfAbsent(addonName, k -> UUID.randomUUID());
+            UUID uuid = uninstallConfirmationUUIDs.computeIfAbsent(addonName, _ -> UUID.randomUUID());
             final var finalAddon = addon;
 
             ConfirmSubCommand.addPendingConfirmation(sender, new UniqueRunnable(uuid) {
                 @Override
                 public void run() {
                     ADDONS_TO_UNINSTALL.add(finalAddon);
-                    uninstallConfirmationUUIDs.remove(addonName);
+                    if (uninstallConfirmationUUIDs != null) uninstallConfirmationUUIDs.remove(addonName);
                     lang.send(sender, lang.get("Addons.Uninstall.Success").replace("<addon>", addonName));
                 }
             }, lang.get("Addons.Uninstall.Confirmation.Description").replace("<addon>", addonName));
@@ -196,7 +196,7 @@ public final class AddonsSubCommand extends Command implements Helpable {
     }
 
     private void stopOrStart(boolean stop, MessageSender lang, String label, CommandSender sender, String[] args) {
-        var addonManager = PlayMoreSounds.getAddonManager();
+        var addonManager = PlayMoreSoundsPlugin.addonManager();
         String addonName = join(args);
         PMSAddon addon = null;
 

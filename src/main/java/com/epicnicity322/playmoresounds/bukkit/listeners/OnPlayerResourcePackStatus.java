@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,8 +18,7 @@
 
 package com.epicnicity322.playmoresounds.bukkit.listeners;
 
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
-import com.epicnicity322.playmoresounds.core.PlayMoreSoundsCore;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import com.epicnicity322.playmoresounds.core.config.Configurations;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -33,6 +32,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.HashMap;
 import java.util.UUID;
 
+import static com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin.lang;
+import static com.epicnicity322.playmoresounds.core.PlayMoreSounds.errorHandler;
+
 public final class OnPlayerResourcePackStatus implements Listener {
     private static final @NotNull OnPlayerResourcePackStatus instance = new OnPlayerResourcePackStatus();
     private static boolean loaded = false;
@@ -41,8 +43,8 @@ public final class OnPlayerResourcePackStatus implements Listener {
     private OnPlayerResourcePackStatus() {
     }
 
-    public static synchronized void load(@NotNull PlayMoreSounds plugin) {
-        if (Configurations.CONFIG.getConfigurationHolder().getConfiguration().getBoolean("Resource Packs.Request").orElse(false)) {
+    public static synchronized void load(@NotNull PlayMoreSoundsPlugin plugin) {
+        if (Configurations.CONFIG.config().getBoolean("Resource Packs.Request").orElse(false)) {
             if (!loaded) {
                 Bukkit.getPluginManager().registerEvents(instance, plugin);
                 loaded = true;
@@ -99,24 +101,23 @@ public final class OnPlayerResourcePackStatus implements Listener {
             try {
                 runnable.run();
             } catch (Throwable t) {
-                PlayMoreSoundsCore.getErrorHandler().report(t, "Player Status Resource Runnable Error");
+                errorHandler().report(t, "Player Status Resource Runnable Error");
             }
         }
 
         if (status == PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED) return;
 
-        var lang = PlayMoreSounds.getLanguage();
-        var config = Configurations.CONFIG.getConfigurationHolder().getConfiguration();
+        var config = Configurations.CONFIG.config();
         boolean force = config.getBoolean("Resource Packs.Force.Enabled").orElse(false) && !player.hasPermission("playmoresounds.resourcepacker.force.bypass");
 
         if (status == PlayerResourcePackStatusEvent.Status.FAILED_DOWNLOAD) {
             if (force && config.getBoolean("Resource Packs.Force.Even If Download Fail").orElse(true)) {
-                player.kickPlayer(lang.getColored("Resource Packs.Kick Message.Download Fail"));
+                player.kickPlayer(lang().getColored("Resource Packs.Kick Message.Download Fail"));
             } else {
-                lang.send(player, false, lang.get("Resource Packs.Failed Notice"));
+                lang().sendKey(player, false, "Resource Packs.Failed Notice");
             }
         } else if (force && status == PlayerResourcePackStatusEvent.Status.DECLINED) {
-            player.kickPlayer(lang.getColored("Resource Packs.Kick Message.Declined"));
+            player.kickPlayer(lang().getColored("Resource Packs.Kick Message.Declined"));
         }
     }
 }

@@ -86,7 +86,7 @@ public final class NatureSoundReplacerPacketAdapter extends PacketAdapter {
                 #  A more in depth tutorial of all sound options can be found in sounds.yml file.
                 #  If you have any other doubts on how to set this configuration up, feel free to ask in
                 # PlayMoreSounds' discord: https://discord.gg/eAHPbc3
-
+                
                 Version: '$version'""".replace("$version", PlayMoreSoundsVersion.version));
     }
 

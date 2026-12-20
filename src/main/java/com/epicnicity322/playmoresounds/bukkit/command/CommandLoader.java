@@ -1,6 +1,6 @@
 /*
- * PlayMoreSounds - A bukkit plugin that manages and plays sounds.
- * Copyright (C) 2022 Christiano Rangel
+ * PlayMoreSounds - A Minecraft plugin that manages and plays sounds.
+ * Copyright (C) 2022-2026 Christiano Rangel
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -20,52 +20,47 @@ package com.epicnicity322.playmoresounds.bukkit.command;
 
 import com.epicnicity322.epicpluginlib.bukkit.command.Command;
 import com.epicnicity322.epicpluginlib.bukkit.command.CommandManager;
-import com.epicnicity322.playmoresounds.bukkit.PlayMoreSounds;
+import com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin;
 import com.epicnicity322.playmoresounds.bukkit.command.subcommands.*;
 import com.epicnicity322.playmoresounds.core.PlayMoreSoundsVersion;
-import org.bukkit.Bukkit;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.Objects;
+import java.util.Set;
+
+import static com.epicnicity322.playmoresounds.bukkit.PlayMoreSoundsPlugin.lang;
 
 public final class CommandLoader {
-    private static final @NotNull LinkedHashSet<Command> commands = new LinkedHashSet<>();
+    private final @NotNull LinkedHashSet<Command> commands = LinkedHashSet.newLinkedHashSet(13);
 
-    static {
-        PlayMoreSounds.onInstance(() -> {
-            var plugin = PlayMoreSounds.getInstance();
-            var lang = PlayMoreSounds.getLanguage();
-
-            commands.add(new AddonsSubCommand());
-            commands.add(new CheckSubCommand());
-            commands.add(new ConfirmSubCommand());
-            commands.add(new DevSubCommand());
-            commands.add(new EditorSubCommand());
-            commands.add(new HelpSubCommand());
-            commands.add(new ListSubCommand());
-            commands.add(new PlaySubCommand());
-            commands.add(new RegionSubCommand(plugin));
-            commands.add(new ReloadSubCommand());
-            commands.add(new StopSoundSubCommand());
-            commands.add(new ToggleSubCommand());
-            commands.add(new UpdateSubCommand(plugin));
-
-            CommandManager.registerCommand(Bukkit.getPluginCommand("playmoresounds"), commands,
-                    (label, sender, args) -> {
-                        lang.send(sender, false, lang.get("Description.Header").replace("<version>", PlayMoreSoundsVersion.version));
-                        lang.send(sender, false, "&6Author: &7Epicnicity322");
-                        lang.send(sender, false, "&6Description: &7" + plugin.getDescription().getDescription());
-
-                        if (sender.hasPermission("playmoresounds.help"))
-                            lang.send(sender, false, lang.get("Description.Help").replace("<label>", label));
-                        else
-                            lang.send(sender, false, lang.get("Description.No Permission"));
-                    },
-                    (label, sender, args) -> lang.send(sender, lang.get("General.Unknown Command").replace("<label>", label)));
-        });
+    public CommandLoader(@NotNull PlayMoreSoundsPlugin plugin) {
+        commands.add(new AddonsSubCommand());
+        commands.add(new CheckSubCommand());
+        commands.add(new ConfirmSubCommand());
+        commands.add(new EditorSubCommand());
+        commands.add(new HelpSubCommand());
+        commands.add(new ListSubCommand());
+        commands.add(new PlaySubCommand());
+        commands.add(new RegionSubCommand(plugin));
+        commands.add(new ReloadSubCommand());
+        commands.add(new StopSoundSubCommand());
+        commands.add(new ToggleSubCommand());
+        commands.add(new UpdateSubCommand());
     }
 
-    private CommandLoader() {
+    public void loadCommands(@NotNull PlayMoreSoundsPlugin plugin) {
+        CommandManager.registerCommand(Objects.requireNonNull(plugin.getCommand("playmoresounds")), commands, (label, sender, args) -> {
+            lang().send(sender, false, lang().get("Description.Header").replace("<version>", PlayMoreSoundsVersion.VERSION_STRING));
+            lang().send(sender, false, "&6Author: &7Epicnicity322");
+            //noinspection deprecation
+            lang().send(sender, false, "&6Description: &7" + plugin.getDescription().getDescription());
+
+            if (sender.hasPermission("playmoresounds.help"))
+                lang().send(sender, false, lang().get("Description.Help").replace("<label>", label));
+            else lang().send(sender, false, lang().get("Description.No Permission"));
+        }, (label, sender, args) -> lang().send(sender, lang().get("General.Unknown Command").replace("<label>", label)));
     }
 
     /**
@@ -73,14 +68,14 @@ public final class CommandLoader {
      *
      * @param command The command to add.
      */
-    public static void addCommand(@NotNull Command command) {
+    public void addCommand(@NotNull Command command) {
         commands.add(command);
     }
 
     /**
-     * @return An immutable set of PlayMoreSounds' registered sub commands.
+     * @return An unmodifiable view of PlayMoreSounds' registered sub commands.
      */
-    public static @NotNull LinkedHashSet<Command> getCommands() {
-        return new LinkedHashSet<>(commands);
+    public @NotNull Set<Command> commands() {
+        return Collections.unmodifiableSet(commands);
     }
 }
